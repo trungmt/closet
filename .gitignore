@@ -1,0 +1,60 @@
+# Closet's .gitignore: the two official templates merged, plus this project's own lines.
+# - NestJS: nestjs/typescript-starter, .gitignore (commit 55c2ab0, 2026-08-31)
+# - React with Vite: vitejs/vite, packages/create-vite/template-react-ts/_gitignore (commit 64b1595)
+# Nest's root-anchored paths (/dist, /node_modules, ...) are unanchored here, so they
+# also match inside each app's folder; milestone 1 chooses the repository's layout.
+
+# Secrets stay out of the repository (docs/runbooks/start-the-build.md, step 1)
+.env
+.env.*
+!.env.example
+client_secret*.json
+.claude/settings.local.json
+# Vite: .env.local, .env.*.local and any other *.local file
+*.local
+
+# Dependencies
+node_modules/
+
+# Compiled output
+dist/
+dist-ssr/
+tmp/
+out-tsc/
+*.tsbuildinfo
+
+# Test coverage (this project's addition)
+coverage/
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# OS
+.DS_Store
+
+# IDEs and editors
+.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# IDE - VS Code: shared settings are kept
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json

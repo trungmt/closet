@@ -1,0 +1,4 @@
+interface:
+  display_name: "Test/Proof Debt Audit"
+  short_description: "Catch proof theater and fake-pass debt"
+  default_prompt: "Use $test-proof-debt-audit to audit this diff for tests, proofs, benches, validators, or workflow gates that preserve dead patterns, proxy source/prose/markdown evidence, absence checks, mock production claims, or happy-path compensation instead of current positive contracts. Check whether each proof would fail if the required owner-owned mechanism were absent."
