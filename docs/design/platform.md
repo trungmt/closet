@@ -1,0 +1,150 @@
+# The platform: the backend, the repository and the local environment
+
+The backend's shape, the repository it lives in, its data access, its API and the environment it runs in on the developer's computer. First built in milestone 1. The modules' own work is in their documents; this one holds what every module stands on.
+
+## Responsibility
+
+- **The backend:** one NestJS modular monolith, built once into one Docker image and run as two processes, `api` and `worker` ([ADR 0020](../adr/0020-backend-on-one-ec2-instance-with-a-job-worker.md)).
+- **`shared`:** what has no business rules.
+- **The platform history:** the migrations every module stands on.
+- **The repository:** the web app, the backend and the generated API client in one pnpm repository ([ADR 0007](../adr/0007-rest-and-openapi-checked-against-every-supported-app.md), [ADR 0019](../adr/0019-a-responsive-web-app-in-react-and-vite.md)).
+- **The local environment:** Docker Compose, and the processes on the host ([ADR 0021](../adr/0021-local-environment-on-localstack.md)).
+
+## Modules and boundaries
+
+From [ADR 0009](../adr/0009-module-data-access-drizzle-roles-and-migrations.md):
+
+- Each part of the macro shape is one NestJS module in its own folder, calling the others in process through their interfaces, with dependencies in one direction.
+- Three layers keep the boundaries:
+  1. an architecture test;
+  2. dependency injection that exports only interfaces under tokens, with no global database client and no `forwardRef`;
+  3. a Postgres role per module, proved by a "permission denied" test.
+- **One composition root per process** (`api`, `worker`). Tests assemble the same root and change only its edges ([`testing.md`](testing.md), point 2).
+- Sources: NestJS's docs on modules, custom providers and circular dependencies; Kamil Grzybek's *Modular Monolith with DDD*.
+
+## `shared`
+
+On the local slice: the account context and the one helper that sets it transaction-locally, errors, configuration from the environment, the clock, and the one logger under the logging rule in [`DESIGN.md`](../../DESIGN.md). Nothing with a business rule goes in it.
+
+## What it owns: the platform history
+
+The first migration history, before any module's:
+
+- the schemas;
+- the module roles, which own no table and have no `BYPASSRLS`;
+- the migrator and `closet_sweep`;
+- default privileges, with the init script that creates the roles in Postgres ([ADR 0012](../adr/0012-accounts-kept-apart-by-row-level-security.md), ADR 0021).
+
+## Database and data access
+
+- **Postgres on Neon's Launch plan** from step 2, through the pooled endpoint with the `pg` driver, small pools opened lazily per role, and retries for the wake-up ([ADR 0006](../adr/0006-postgres-on-neon-over-the-standard-protocol.md)).
+- **Locally, Postgres in Docker** at the same major version (`postgres:18.7`), with the same driver and roles.
+- **Drizzle,** with each module's tables in its own `pgSchema`. A migration history per module, the platform history first, and a migrator role (ADR 0009).
+- **Migrations:** SQL reviewed in the pull request, forward-only, expand-then-contract.
+- **Better Auth's tables in Identity's schema** are the local slice's first check, in milestone 2 (`identity.md`'s section of [`carried-over.md`](carried-over.md)).
+- AWS's new-account credits pay small bills but drive no choice; the cap is reckoned at list price.
+
+## The API
+
+From [ADR 0007](../adr/0007-rest-and-openapi-checked-against-every-supported-app.md), as amended by ADR 0019:
+
+- REST, with OpenAPI generated from the code and committed, and a generated client.
+- Problem Details for our endpoints, and Better Auth's contract for its sign-in routes.
+- The API sits under `/api` on the web app's origin (ADR 0019).
+- `X-App-Contract-Revision` comes from the running JavaScript bundle and is stored with its spec. oasdiff checks against every supported revision, and a field is removed only after the last revision using it leaves support.
+- An "update required" gate, handled from the first build that leaves the developer's machine.
+- A flow test per revision signs in through that bundle's Better Auth client with a test-key token, and opens the Closet, today's Suggestions and "update required". A real Google sign-in is tried when Better Auth is upgraded.
+- Only a tab left open runs an older bundle, so how the per-revision checks run is reshaped when step 2 is planned again.
+
+## The local environment
+
+From ADRs 0019, 0020 and 0021:
+
+- **Docker Compose** starts Postgres 18 and LocalStack for S3 and SQS. The LocalStack image is pinned to a dated release, never `latest`, and quits without `LOCALSTACK_AUTH_TOKEN`. Signature checks are on.
+- **LocalStack's auth token** (the user, 2026-12-17):
+  - On the developer's computer it lives in `~/.config/closet/localstack.env`, outside the repository and outside the shell's profile, so no other process inherits it. In CI it is the GitHub Actions secret `LOCALSTACK_AUTH_TOKEN` (the start-the-build runbook, step 3).
+  - Only the LocalStack service receives it. The `api`, the `worker`, the web app, the package scripts and the other services never see it. Recommended: Compose's `env_file` on that one service, required, with CI writing the secret to a file only its job reads and pointing Compose at it.
+  - A missing token stops `docker compose up` with a clear error before any service starts.
+  - It is never printed or logged. Commands that print a container's environment, such as `docker compose config` and `docker inspect`, are kept out of scripts and CI.
+  - Agents never open, print or edit the file.
+  - **Proved locally and in CI at milestone 3's start,** where LocalStack first joins Compose, with ADR 0021's check of the pinned image: LocalStack reports its license activated, and S3 and SQS answer a basic round trip (an object written and read back, a message sent and received). Until then, a one-off run of the pinned image checks the personal token.
+- **On the host:** the backend's `api` and `worker`, and the Vite dev server. Configuration comes from the environment.
+- The S3 client uses `requestChecksumCalculation: "WHEN_REQUIRED"` everywhere.
+- The worker reads LocalStack's SQS as it reads SQS in prod. There is no dev-only poller.
+- Bedrock is called for real from the developer's computer, through SSO, in an AWS account whose retention is `none` (ADR 0021's entry 1, milestone 6).
+- The phone's browser opens the Vite dev server over Wi-Fi. Google sign-in there needs an HTTPS origin (ADR 0019's entry 1, milestone 2).
+- The setup before milestone 1 is the [start-the-build runbook](../runbooks/start-the-build.md). AWS waits until milestone 6, and no Android tools are needed.
+
+## Tests
+
+The platform's checks cross modules, so [`testing.md`](testing.md) holds them: typecheck and lint, the architecture test, spec drift, migrations from empty, the role test, the logging rule and the supply chain.
+
+## ADRs
+
+[0006](../adr/0006-postgres-on-neon-over-the-standard-protocol.md), [0007](../adr/0007-rest-and-openapi-checked-against-every-supported-app.md), [0009](../adr/0009-module-data-access-drizzle-roles-and-migrations.md), [0012](../adr/0012-accounts-kept-apart-by-row-level-security.md), [0019](../adr/0019-a-responsive-web-app-in-react-and-vite.md), [0020](../adr/0020-backend-on-one-ec2-instance-with-a-job-worker.md), [0021](../adr/0021-local-environment-on-localstack.md).
+
+## Open at implementation
+
+### Node's version (milestone 1)
+
+**Answered with the user, 2026-12-17:** Node 24, pinned to the same version on the host, in CI and in the Docker image.
+
+- Node 26 entered Active LTS only on 28 October 2026, too new for the user's taste. Node 24 is in Maintenance LTS until 30 April 2028 (the Node.js release schedule, read 2026-12-17).
+- The design phase's reason, Lambda's runtime, no longer holds (ADR 0020).
+- Moving to a newer line is a one-line change. Revisit before Node 24's end of life.
+
+### The repository's layout, and "affected workspaces" (milestone 1)
+
+**Answered with the user, 2026-12-17:** pnpm workspaces, with no other build tool.
+
+- Three workspaces: `apps/web` (the web app), `apps/backend` (NestJS: `api` and `worker` from one codebase and one image) and `packages/api-client` (the client generated from the OpenAPI spec, used by the web app and the flow test).
+- CI runs the checks of affected workspaces only: `pnpm --filter "...[origin/main]"`, the workspaces changed since `main` and every workspace that depends on them.
+- A change to a file outside every workspace that the build reads (the lockfile, the Compose file, CI's workflows, the root `package.json` and shared configuration) runs every check. Otherwise the filter would find nothing affected and skip them all.
+- A pull request that changes only documentation (`*.md`, `docs/`) runs only the secret scan (the user, 2026-12-17, with CI's minutes in [`testing.md`](testing.md)).
+- Turborepo or Nx only if this falls short, for example when CI gets slow enough that cached task results would pay, with an ADR.
+
+### The pull request template (milestone 1)
+
+**Answered with the user, 2026-12-17:** no GitHub pull request template. A pull request's body follows the `pr` skill's template (Summary, Evidence, Merge Danger), as `AGENTS.md` already asks.
+
+- The red runs' output goes in Evidence. The worklog entry and the learning note are files in the diff.
+- The definition of done stays a list in `AGENTS.md`, not a checklist in the body.
+- The design phase recommended a template carrying the definition of done as a checklist. Two templates for one body would have competed with the skill's.
+- **Answered with the user, 2026-12-14,** for the skill: `.agents/skills/learning-note/`, with a link at `.claude/skills/learning-note`. The labels are `reopen` and the setup's triage labels, made at the start of the build.
+
+### How the developer times focused work (milestone 1)
+
+**Answered with the user, 2026-12-17:** any timer, with hours rounded to the quarter.
+
+- The hours stay on the developer's computer, in `.local/hours.md`, which git ignores: one line per ticket with its date, issue, milestone, the estimate made at the start and the actual hours at the end. The agent asks for them at the end of each ticket and writes the line.
+- The ticket's entry in `docs/worklog.md` is pushed with its pull request, without the hours.
+- **Risk:** the file has no backup. A lost disk loses the data the estimates are redone from. The developer backs it up as they choose.
+
+### Who records the actual hours in `PLAN.md` (milestone 1 onward)
+
+**Answered with the user, 2026-12-17:** the agent, when each milestone is accepted. It adds up the milestone's tickets in `.local/hours.md`, writes the total under "Actual" in `PLAN.md`, and redoes the remaining estimates. Only those totals are pushed, in the acceptance's pull request.
+
+### Health checks (milestone 1, a reminder, not a question)
+
+**Gone through with the user, 2026-12-17.** The user had asked on 2026-12-15 to be reminded when the build starts.
+
+- **Milestone 1's reply from the backend is the API's liveness endpoint:** it answers HTTP and never touches Postgres, as ADR 0020's starting recommendation has it.
+- **The API's readiness** (the configuration loaded, one connection to Postgres made, checked only at start and during a deploy) is decided with ADR 0020's "Open when step 2 is planned again", entry 3.
+- **The worker's health signal** is built in milestone 5 (ADR 0020, "Keeping the process alive"). Docker alone restarts a container that exited, not one marked unhealthy, so a worker that finds itself frozen must exit, or another tool must restart it.
+
+### Schemas and roles for modules not built yet (milestone 2 on)
+
+- Recommended: the platform history adds each one when its module arrives.
+- Left because it is an additive migration either way.
+
+### Seed data for development (milestone 4)
+
+- Recommended: none at first. If repeated runs need a Closet, a script uploads sample photos through the real upload path.
+- Left because it is dev tooling.
+
+### How the hourly sweep is started locally (milestone 5)
+
+Found on 2026-12-15. In AWS, EventBridge Scheduler queues the sweep every hour. Locally, LocalStack starts only S3 and SQS, and ADR 0021 removed the dev-only poller that fired the sweep on a configured interval. Nothing written down starts it now.
+
+- Starting point: a configured interval in development, sending the sweep's message to LocalStack's queue so the worker takes it as in prod. Tests start the sweep directly.
+- Left because it is development tooling; the sweep itself is fixed by ADRs 0008 and 0020.

@@ -15,8 +15,8 @@ The estimates were made in the design phase (the user, 2026-12-11). Step 1 was r
   - Known risks are priced into the worst case, each named with its milestone.
 - **Expected value:** `(best + 4 × likely + worst) / 6` (PERT), with σ = (worst − best) / 6.
 - **Totals:** the sum of the expected values, and an 85% figure: the expected total + 1σ, where σ total = √Σσ². The sums of best and worst are shown only as the two extremes.
-- **Estimated again** at each milestone's acceptance, from the actual hours per ticket in `docs/worklog.md`. The two large redos come at the design check after milestone 9 and at the Reshape after step 2.
-- **Actual hours** are filled in when each milestone is accepted.
+- **Estimated again** at each milestone's acceptance, from the actual hours per ticket, which the developer keeps in `.local/hours.md` on their computer (`docs/worklog.md`). The two large redos come at the design check after milestone 9 and at the Reshape after step 2.
+- **Actual hours** are filled in when each milestone is accepted: the agent adds up its tickets' hours and writes the total (the user, 2026-12-17).
 
 ## At a glance
 

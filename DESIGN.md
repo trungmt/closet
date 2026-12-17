@@ -60,7 +60,7 @@ Data whose shape the product fixes, like Details, lives with the Item. Data whos
 
 Not modules:
 
-- **`shared`:** the account context and the one helper that sets it, errors, configuration from the environment, the clock, and the one logger ([`platform.md`](docs/design/carried-over.md#platformmd-the-backend-the-repository-and-the-local-environment) in the carried-over decisions).
+- **`shared`:** the account context and the one helper that sets it, errors, configuration from the environment, the clock, and the one logger ([`platform.md`](docs/design/platform.md)).
 - **Telemetry:** shared infrastructure, never holding Closet contents, decided at the design check ([The design check](docs/design/carried-over.md#the-design-check-between-milestones-9-and-10)).
 - **Candidates:** Should I Buy's, on paper only (HANDOFF §11.8).
 
@@ -88,50 +88,30 @@ Each design document is written at the start of the milestone that first builds 
 - **Every text is translatable,** and formats come from the phone (HANDOFF §11.2).
 - **Testing:** real modules, with fakes only at the edge where our code calls out. Each check names the mechanism whose absence turns it red.
 
-  `docs/design/testing.md` is written at milestone 1's start (the user, 2026-12-14). Until then the source is [`testing.md`](docs/design/carried-over.md#testingmd-what-the-tests-prove-and-where-they-run) in the carried-over decisions.
+  [`docs/design/testing.md`](docs/design/testing.md) holds the rules for every check and the checks that cross modules.
 
 ## Open at implementation, by milestone
 
 The agent goes through these with the user at the start of the milestone named, before cutting its tickets ([`AGENTS.md`](AGENTS.md)). Each source holds the question, the recommendation to start from, and why it was left. The milestones were tagged from `PLAN.md` on 2026-12-14. Entries from the design phase's tickets are written out in full in [`docs/design/carried-over.md`](docs/design/carried-over.md), under the document that takes them; the Source column names that document.
 
-This index stays until every part has its design document. At the start of the milestone that first builds a part, that part's entries move into its document and leave this table (the user, 2026-12-14).
+This index stays until every part has its design document. At the start of the milestone that first builds a part, that part's entries move into its document and leave this table (the user, 2026-12-14). Milestone 1 moved the entries of [`app.md`](docs/design/app.md), [`platform.md`](docs/design/platform.md) and [`testing.md`](docs/design/testing.md), whatever their milestone, on 2026-12-17.
 
 | When | Entry | Source |
 |---|---|---|
-| Before 1 | Where the setup writes its `## Agent skills` block (the runbook follows the recommendation) | [the start-the-build runbook](docs/runbooks/start-the-build.md), step 5 |
-| Milestone 1 | The pull request template that carries the definition of done (the skill's place is answered) | [`platform.md`](docs/design/carried-over.md#platformmd-the-backend-the-repository-and-the-local-environment) |
-| Milestone 1 | How the developer times focused work | [`platform.md`](docs/design/carried-over.md#platformmd-the-backend-the-repository-and-the-local-environment) |
-| Milestone 1 | Who records the actual hours in `PLAN.md` | [`platform.md`](docs/design/carried-over.md#platformmd-the-backend-the-repository-and-the-local-environment) |
-| Milestone 1 | Node's version (its reason, Lambda's runtime, no longer holds) | [`platform.md`](docs/design/carried-over.md#platformmd-the-backend-the-repository-and-the-local-environment) |
-| Milestone 1 | The repository's layout, and "affected workspaces" | [`platform.md`](docs/design/carried-over.md#platformmd-the-backend-the-repository-and-the-local-environment) |
-| Milestone 1 | The web app's libraries for routing and server state (the recommendation predates ADR 0019; the queue's store is IndexedDB) | [`app.md`](docs/design/carried-over.md#appmd-the-web-app) |
-| Milestone 1 | Keeping tests apart in the database | [`testing.md`](docs/design/carried-over.md#testingmd-what-the-tests-prove-and-where-they-run) |
-| Milestone 1 | CI's time and GitHub Actions minutes | [`testing.md`](docs/design/carried-over.md#testingmd-what-the-tests-prove-and-where-they-run) |
-| Milestone 1 | Time in tests | [`testing.md`](docs/design/carried-over.md#testingmd-what-the-tests-prove-and-where-they-run) |
-| Milestone 1 | A reminder, not a question: go through health checks with the user (the worker's liveness is built in milestone 5; the API's liveness and readiness are decided with step 2's entry 3). The user asked on 2026-12-15 to be reminded when the build starts [ADR 0020](docs/adr/0020-backend-on-one-ec2-instance-with-a-job-worker.md), Open when step 2 is planned again, entry 3; [`platform.md`](docs/design/carried-over.md#platformmd-the-backend-the-repository-and-the-local-environment) |
 | Milestone 2 | An HTTPS origin for the phone | [ADR 0019](docs/adr/0019-a-responsive-web-app-in-react-and-vite.md), entry 1 |
 | Milestone 2 | Google's button or Better Auth's redirect flow | ADR 0019, entry 2 |
-| Milestone 2 on | Schemas and roles for modules not built yet | [`platform.md`](docs/design/carried-over.md#platformmd-the-backend-the-repository-and-the-local-environment) |
 | Milestone 3 | The storage host the phone sees (ADR 0019's single origin settles the backend's address) | [`closet.md`](docs/design/carried-over.md#closetmd) |
 | Milestone 3 | An integrity checksum on presigned PUTs | [`closet.md`](docs/design/carried-over.md#closetmd) |
-| Milestone 3 | How the isolation suite lists every endpoint | [`testing.md`](docs/design/carried-over.md#testingmd-what-the-tests-prove-and-where-they-run) |
-| Milestone 3 | The photos tests use | [`testing.md`](docs/design/carried-over.md#testingmd-what-the-tests-prove-and-where-they-run) |
-| Milestone 3 | A check, not a question: the pinned LocalStack image passes the upload's checks before the upload is built on it; with it, locally and in CI, the auth token's license activation and a basic S3 and SQS round trip | [ADR 0021](docs/adr/0021-local-environment-on-localstack.md), Consequences; [`platform.md`](docs/design/carried-over.md#platformmd-the-backend-the-repository-and-the-local-environment) |
+| Milestone 3 | A check, not a question: the pinned LocalStack image passes the upload's checks before the upload is built on it; with it, locally and in CI, the auth token's license activation and a basic S3 and SQS round trip | [ADR 0021](docs/adr/0021-local-environment-on-localstack.md), Consequences; [`platform.md`](docs/design/platform.md) |
 | Milestone 3 | How the 10 MB limit is enforced: the slot carries each file's size, and `Content-Length` is signed | [ADR 0020](docs/adr/0020-backend-on-one-ec2-instance-with-a-job-worker.md), Open at implementation, entry 1 |
 | Milestone 3 | CORS on the photo bucket for the browser's PUT | ADR 0020, Open at implementation, entry 5 |
 | Milestone 3 | What happens when `complete` refuses a photo for GPS: the page's message, and the Item removed at once | ADR 0020, Open at implementation, entry 6 |
-| Milestone 4 | What the browser hands over for an iPhone photo, HEIC or JPEG | ADR 0019, entry 3 |
-| Milestone 4 | Signing out with uploads pending (ADR 0019 settles keeping the screen awake), and tying each queue entry to its account | [`app.md`](docs/design/carried-over.md#appmd-the-web-app) |
-| Milestone 4 | Caching on the phone | [`app.md`](docs/design/carried-over.md#appmd-the-web-app) |
-| Milestone 4 | Seed data for development | [`platform.md`](docs/design/carried-over.md#platformmd-the-backend-the-repository-and-the-local-environment) |
 | Milestone 5 | When the sweep removes an Item that never got its photo: 24 hours from its last link | ADR 0020, Open at implementation, entry 2 |
 | Milestone 5 | Only one of the two files arrives | ADR 0020, Open at implementation, entry 3 |
-| Milestone 5 | How the hourly sweep is started locally, now that ADR 0021 removed the dev-only poller (found on 2026-12-15) | [`platform.md`](docs/design/carried-over.md#platformmd-the-backend-the-repository-and-the-local-environment) |
 | Milestone 6 | The starting Bedrock model and route (ADR 0020's targets assume Claude Haiku 5.5 through the Global profile) | [`item-reading.md`](docs/design/carried-over.md#item-readingmd) |
 | Milestone 6 | The Length values beyond Knee | [`item-reading.md`](docs/design/carried-over.md#item-readingmd); [Item Details](docs/reference/item-details.md) |
 | Milestone 6 | A turn-away or "several pieces" verdict | [`item-reading.md`](docs/design/carried-over.md#item-readingmd) |
 | Milestone 6 | The reopen command | [`closet.md`](docs/design/carried-over.md#closetmd) |
-| Milestone 6 | How faithful the fake Bedrock is | [`testing.md`](docs/design/carried-over.md#testingmd-what-the-tests-prove-and-where-they-run) |
 | Milestone 6 | Which AWS account Bedrock is called in from the developer's computer | ADR 0021, entry 1 |
 | Milestone 7 | The engine's budget | [`outfit-rules.md`](docs/design/carried-over.md#outfit-rulesmd) |
 | Milestone 8 | Several requests on one day: the lock and the race tests | [`daily-outfits.md`](docs/design/carried-over.md#daily-outfitsmd) |
@@ -151,3 +131,5 @@ Answered with the user on 2026-12-14 (Documents and agent workflow, entries 1 an
 - the `learning-note` skill lives in `.agents/skills/learning-note/`, with a link at `.claude/skills/learning-note`;
 - the worklog gets one section per ticket, appended at the bottom;
 - learning notes are named `docs/learning-notes/YYYY-MM-DD-<ticket>.md`, in English, and linked from the worklog.
+
+Answered on 2026-12-17, at the start of the build: the setup's `## Agent skills` block went into `AGENTS.md`, as the runbook recommended (step 5).
