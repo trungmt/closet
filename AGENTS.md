@@ -61,7 +61,7 @@ The work runs on Matt Pocock's skills over GitHub Issues.
 
 **Each ticket:**
 
-1. `/implement #n` on a short-lived branch, with `tdd` at the seams agreed in `docs/design/testing.md` (until milestone 1 writes it, its section in `docs/design/carried-over.md`), and `code-review` at the end.
+1. `/implement #n` on a short-lived branch, with `tdd` at the seams agreed in [`docs/design/testing.md`](docs/design/testing.md), and `code-review` at the end.
 2. The definition of done, below.
 3. A pull request that closes the issue, its body written with the `pr` skill.
 4. The developer's review: they read the learning note, then the diff, and answer the note's interview questions in their own words. Point out the gaps in their answers. They approve.
@@ -80,7 +80,7 @@ All of it in the ticket's pull request:
 - The checks are green.
 - Each check that keeps a promise (isolation, RLS, roles, the architecture rules, `forget`, the claim and the 5-request limit, the upload's idempotency, the GPS check) was run red on your machine with its mechanism missing, and that output is in the pull request's body.
 - Every decision taken is recorded: in the module's design document, an ADR, the tech-debt log, or an answered "Open at implementation" entry.
-- An entry in [`docs/worklog.md`](docs/worklog.md). Ask the developer for their focused hours at the end of the ticket.
+- An entry in [`docs/worklog.md`](docs/worklog.md). Ask the developer for their focused hours at the end of the ticket, and write them in `.local/hours.md`, which stays on their computer (`docs/worklog.md` says how).
 - A learning note, written with the `learning-note` skill, in `.agents/skills/learning-note/` and linked from `.claude/skills/` (the user, 2026-12-14).
 - The developer's approval.
 

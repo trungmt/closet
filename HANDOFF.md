@@ -29,6 +29,9 @@ This hand-off moves the closet app from intent discovery to design. It holds the
   - The 15-minute undo in §9 covers the backend's previous healthy image on EC2, not Lambda versions ([ADR 0020](docs/adr/0020-backend-on-one-ec2-instance-with-a-job-worker.md), the user, 2026-12-14).
   - In §11.5, the cost warning is no longer tied to US$20: the user said the cap was a guess, not a limit. The budget is set again when step 2 is planned. There is no `staging` for now: design debt DD-11 in [`docs/design-debt.md`](docs/design-debt.md) keeps the earlier direction (the user, 2026-12-14).
 
+- **Changed during the build:**
+  - In §11.7, the developer's focused hours per ticket stay in a file on their computer, not in `docs/worklog.md`. Only each milestone's total is pushed, into `PLAN.md`, when the milestone is accepted. The earlier wording put the hours per ticket in the worklog (the user, 2026-12-17, [`platform.md`](docs/design/platform.md)).
+
 ## 1. The product
 
 People can't keep their whole Closet in their head. So a full Closet still feels like nothing to wear, and they keep repeating the same few Outfits. The app helps a person decide what to wear using only clothes they already own (the user's first statement, `intent.md`, kept with the design phase's history).
@@ -489,7 +492,7 @@ This is the build order after the proof path. The scope is §2: whatever §2 doe
 
 Nothing else is required. The user will bring agent skills for these documents to the design phase and settle them with the design agent ([14]).
 
-**Settled in the design phase** ([D20]): the plan is `PLAN.md`, a roadmap of milestones with their acceptance and estimates. The worklog is `docs/worklog.md`, with the developer's focused hours per ticket. The tech-debt log is `docs/tech-debt.md`, kept apart from the design-debt register. Decision records are in `docs/adr/`. The design phase added:
+**Settled in the design phase** ([D20]): the plan is `PLAN.md`, a roadmap of milestones with their acceptance and estimates. The worklog is `docs/worklog.md`. The developer's focused hours per ticket stay on their computer, and each milestone's total goes into `PLAN.md` when it is accepted. The tech-debt log is `docs/tech-debt.md`, kept apart from the design-debt register. Decision records are in `docs/adr/`. The design phase added:
 - `AGENTS.md`, the agents' instructions, linking `DESIGN.md`;
 - `DESIGN.md`, an index, with one design document per module in `docs/design/`;
 - a learning note per ticket, written through a `learning-note` skill;

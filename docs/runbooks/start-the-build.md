@@ -48,7 +48,7 @@ A fresh clone comes up with the commands in the repository and these prerequisit
 1. Create a LocalStack account on the free Hobby plan (ADR 0021, the user's choice of 2026-12-14). The Hobby plan forbids commercial use: revisit before the app earns money.
 2. Copy the Personal Auth Token from the console's Auth Tokens page, for the developer's computer. The pinned LocalStack image quits without it.
 3. Keep it in `~/.config/closet/localstack.env`, as the one line `LOCALSTACK_AUTH_TOKEN=ls-…`, with no `export` and no quotes. The folder is at mode 700 and the file at 600.
-   - **Not in the shell's profile** (the user, 2026-12-17): every process an interactive shell starts would inherit it (npm scripts, other projects, coding agents, other CLI tools), and only LocalStack needs it. Only the LocalStack service receives it (`platform.md`'s section of [`carried-over.md`](../design/carried-over.md)).
+   - **Not in the shell's profile** (the user, 2026-12-17): every process an interactive shell starts would inherit it (npm scripts, other projects, coding agents, other CLI tools), and only LocalStack needs it. Only the LocalStack service receives it ([`platform.md`](../design/platform.md)).
    - The developer writes the file with an editor. Agents never open, print or edit it.
 4. Create a CI auth token, and store it as a GitHub Actions secret of this repository. In the repository's folder, `gh secret set LOCALSTACK_AUTH_TOKEN` asks for it with hidden input.
 

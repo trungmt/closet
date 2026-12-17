@@ -58,3 +58,6 @@ lerna-debug.log*
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
+
+# The developer's focused hours per ticket, kept on their computer (docs/worklog.md)
+.local/

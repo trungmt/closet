@@ -12,10 +12,9 @@ Every decision and every "Open at implementation" entry that the design phase le
 
 **Changed after the design phase.** ADRs 0019 (a web app), 0020 (the backend on EC2) and 0021 (LocalStack), and design debt DD-11 (no `staging`), came after most of these decisions. Where a passage below was written for Expo, Lambda, SeaweedFS, ElasticMQ or `staging`, it already follows those ADRs, and a **Now** note says what changed. ADRs 0019–0021 win over anything here that still disagrees.
 
+Milestone 1 took its sections into [`app.md`](app.md), [`platform.md`](platform.md) and [`testing.md`](testing.md) on 2026-12-17.
+
 Sections:
-- [`app.md`](#appmd-the-web-app): the web app (milestone 1)
-- [`platform.md`](#platformmd-the-backend-the-repository-and-the-local-environment): the backend, the repository and the local environment (milestone 1)
-- [`testing.md`](#testingmd-what-the-tests-prove-and-where-they-run): what the tests prove (milestone 1)
 - [`identity.md`](#identitymd): milestone 2
 - [`closet.md`](#closetmd): milestones 3–5
 - [`item-reading.md`](#item-readingmd): milestone 6
@@ -23,336 +22,6 @@ Sections:
 - [`daily-outfits.md`](#daily-outfitsmd): milestone 8
 - [The design check](#the-design-check-between-milestones-9-and-10): between milestones 9 and 10, and step 2
 - [Any milestone](#any-milestone)
-
-## `app.md`: the web app
-
-### Decided
-
-**Screens and flow,** with no visual design (the local slice):
-
-1. Sign in with Google. The first sign-in creates the Account.
-2. Today:
-   - "7 of 10" and the missing part, with Add photos;
-   - from 10 Items, three Suggestions for today, Occasion Daily, flagged as missing the Weather;
-   - the same note when 10 Items make no Outfit.
-3. Closet: thumbnails, each with its state (uploading, from the page's queue; being read; couldn't work out Details; or its Category).
-4. Item, read-only: the original photo and its Details.
-5. Sign out, which wipes the browser's storage for Closet, the upload queue included (ADRs 0013 and 0019).
-6. "Update required".
-
-Everything else comes after the local slice (HANDOFF §11.5–§11.6).
-
-**Photos:**
-
-- Picked through the browser's file input, which opens the system photo picker, many at once (ADR 0019).
-- The page re-encodes each photo through a canvas to about 2048 px, and makes a 512 px thumbnail, with no metadata (ADR 0019).
-- Camera batch capture is a build item before the first user, after step 2, with two options: a camera screen that takes photo after photo, or the system camera opened once per photo.
-
-**Uploads in the browser** (DD-10):
-
-- A queue kept in the browser's IndexedDB, run while the page is open and resumed when it is opened again (ADR 0019).
-- Every step is idempotent.
-- The screen stays awake during a batch, through the Screen Wake Lock API where the browser offers it (ADR 0019).
-- The sweep completes what the app never does.
-
-**The API, as the app sees it:**
-
-- REST with OpenAPI generated from code and committed, and a generated client;
-- `X-App-Contract-Revision` on every request, and "update required" handled.
-
-No `app-rev` tag exists yet, so oasdiff has nothing to compare until the proof path. The slice checks drift between the code and the committed spec.
-
-> **Now:** ADR 0019: only a tab left open runs an older bundle, and the app answers "update required" by reloading. The per-bundle check is reshaped when step 2 is planned again.
-
-### Open at implementation
-
-- [ADR 0019](../adr/0019-a-responsive-web-app-in-react-and-vite.md), Open at implementation: entry 3, what the browser hands over for an iPhone photo (milestone 4). Entries 1 and 2 are under [`identity.md`](#identitymd).
-
-#### The app's libraries (milestone 1)
-
-navigation, server state, and the store behind the upload queue.
-
-- Recommended: the agent proposes, starting from Expo Router, TanStack Query and `expo-sqlite`. The queue's store gets an ADR (acceptance point 5).
-- Left because they sit inside the app and can be replaced.
-- **2026-12-14:** the app is React and Vite, and the queue's store is IndexedDB (ADR 0019). Routing and server state are still open, for milestone 1.
-
-#### Caching on the phone (milestone 4)
-
-- Recommended: no stored copy of the Closet or the day's set. An in-memory query cache, and pictures cached by photo id, all wiped at sign-out or when the session is refused.
-- Left because adding a stored cache later is additive.
-
-> **Now:** the phone here is the browser: an in-memory query cache, and pictures cached by photo id, wiped at sign-out or when the session is refused.
-
-#### Keeping the screen awake, and signing out with uploads pending (milestone 4)
-
-- Recommended: keep the screen awake while a batch uploads, and warn before signing out while the queue holds photos.
-- Left because it is UI detail.
-- **Settled in part, 2026-12-14:** ADR 0019 keeps the screen awake with the Screen Wake Lock API, where the browser offers it. Signing out with uploads pending is still open, for milestone 4.
-- **2026-12-15, the queue and the account,** found while the upload was explained to the user, who asked for it to be recorded.
-  - [ADR 0013](../adr/0013-data-kept-ready-for-deletion.md) wipes the device's data when its session ends or is refused. On the web, that is the browser's storage for Closet, the upload queue in IndexedDB included ([ADR 0019](../adr/0019-a-responsive-web-app-in-react-and-vite.md)). So a session that ends mid-batch drops the photos still waiting. The person picks them again, and the sweep completes any Item whose files had already landed.
-  - The wipe also keeps one account's queue from reaching another, as long as it runs before anyone else signs in on that browser. Nothing else ties a queue entry to its account, and the uniqueness rule is (account, uploadId). A wipe that runs late or fails would upload one person's photos into the next person's Closet, as new Items.
-  - Recommended, as a guard beside the wipe: each queue entry records the account that made it, and the page uploads only the signed-in account's entries.
-
-## `platform.md`: the backend, the repository and the local environment
-
-### Decided
-
-**Modules and boundaries** ([ADR 0009](../adr/0009-module-data-access-drizzle-roles-and-migrations.md)):
-
-- Each part of the macro shape is one NestJS module in its own folder, calling the others in process through their interfaces, with dependencies in one direction.
-- A small `shared` holds only what has no business rules: the account context, errors, configuration, the clock, telemetry.
-- Three layers:
-  1. an architecture test;
-  2. dependency injection that exports only interfaces under tokens, with no global database client and no `forwardRef`;
-  3. a Postgres role per module, proved by a "permission denied" test.
-- Sources: NestJS's docs on modules, custom providers and circular dependencies; Kamil Grzybek's *Modular Monolith with DDD*.
-
-**`shared`** (the local slice): the account context and the one helper that sets it transaction-locally, errors, configuration from the environment, the clock, and the one logger under the logging rule in [`DESIGN.md`](../../DESIGN.md).
-
-**The platform history** (the local slice):
-
-- the schemas;
-- the module roles, which own no table and have no `BYPASSRLS`;
-- the migrator and `closet_sweep`;
-- default privileges, with the init script.
-
-**Database** ([ADR 0006](../adr/0006-postgres-on-neon-over-the-standard-protocol.md)):
-
-- Neon's Launch plan from step 2, through the pooled endpoint with the `pg` driver, small pools opened lazily per role, and retries for the wake-up.
-- The local slice runs Postgres in Docker, at the same major version, with the same driver and roles.
-- AWS's new-account credits pay small bills but drive no choice; the cap is reckoned at list price.
-
-**Data access and migrations** ([ADR 0009](../adr/0009-module-data-access-drizzle-roles-and-migrations.md)):
-
-- Drizzle, with each module's tables in its own `pgSchema`.
-- A migration history per module, a platform history first (schemas, roles, default privileges), and a migrator role.
-- SQL reviewed in the pull request, forward-only, expand-then-contract.
-- Better Auth's tables in Identity's schema is the local slice's first check.
-
-**The API** ([ADR 0007](../adr/0007-rest-and-openapi-checked-against-every-supported-app.md)):
-
-- REST, with OpenAPI generated from code and committed; a generated client; one pnpm repository.
-- Problem Details for our endpoints, Better Auth's contract for its sign-in routes.
-- `X-App-Contract-Revision` from the running JavaScript bundle, stored with its spec.
-- oasdiff against every supported revision; removal only after the last revision using a field leaves support.
-- An "update required" gate, handled from the first build that leaves the developer's machine.
-- A flow test per revision: sign in through that bundle's Better Auth client with a test-key token, open the Closet, today's Suggestions, and "update required".
-- A real Google sign-in when Better Auth is upgraded.
-
-> **Now:** ADR 0019 puts the API under `/api` on the web app's origin, and only a tab left open runs an older bundle. How the per-revision checks run is reshaped when step 2 is planned again.
-
-**The local environment**, rewritten from the local slice for ADRs 0019, 0020 and 0021 (ADR 0021 holds the detail):
-
-- Docker Compose starts Postgres 18 (`postgres:18.7`) and LocalStack for S3 and SQS. The LocalStack image is pinned to a dated release and quits without `LOCALSTACK_AUTH_TOKEN`. Signature checks are on.
-- **LocalStack's auth token** (the user, 2026-12-17):
-  - On the developer's computer it lives in `~/.config/closet/localstack.env`, outside the repository and outside the shell's profile, so no other process inherits it. In CI it is the GitHub Actions secret `LOCALSTACK_AUTH_TOKEN` (the start-the-build runbook, step 3).
-  - Only the LocalStack service receives it. The `api`, the `worker`, the web app, the package scripts and the other services never see it. Recommended: Compose's `env_file` on that one service, required, with CI writing the secret to a file only its job reads and pointing Compose at it.
-  - A missing token stops `docker compose up` with a clear error before any service starts.
-  - It is never printed or logged. Commands that print a container's environment, such as `docker compose config` and `docker inspect`, are kept out of scripts and CI.
-  - Agents never open, print or edit the file.
-  - **Proved locally and in CI at milestone 3's start,** where LocalStack first joins Compose, with ADR 0021's check of the pinned image: LocalStack reports its license activated, and S3 and SQS answer a basic round trip (an object written and read back, a message sent and received). Until then, a one-off run of the pinned image checks the personal token (the user, 2026-12-17).
-- The backend's two processes, `api` and `worker`, and the Vite dev server run on the host. Configuration comes from the environment.
-- The S3 client uses `requestChecksumCalculation: "WHEN_REQUIRED"` everywhere.
-- The worker reads LocalStack's SQS as it reads SQS in prod. There is no dev-only poller.
-- Bedrock is called for real from the developer's computer, through SSO, in an AWS account whose retention is `none`. Which account is ADR 0021's entry 1, at milestone 6.
-- The phone's browser opens the Vite dev server over Wi-Fi. Google sign-in there needs an HTTPS origin (ADR 0019, entry 1, milestone 2).
-- The setup before milestone 1 is `docs/runbooks/start-the-build.md`. AWS waits until milestone 6, and no Android tools are needed.
-
-> **Now:** the design phase had SeaweedFS, ElasticMQ, a dev-only poller, Metro and an Android debug build here (ADR 0018, superseded by ADR 0021).
-
-### Open at implementation
-
-#### Node's version (milestone 1)
-
-- Recommended: Node 24 (`nodejs24.x`, deprecated on 30 April 2028), pinned on the host and in CI. `nodejs26.x` reached general availability only on 20 November 2026.
-- Left because it is a one-line change.
-- **2026-12-14:** the reason, Lambda's runtime, no longer holds (ADR 0020). Still open, for milestone 1.
-
-#### The repository's layout, and "affected workspaces" (milestone 1)
-
-- Recommended: pnpm workspaces with `pnpm --filter "...[origin/main]"` first. Turborepo or Nx only if that falls short, with an ADR.
-- Left because it is tooling, with no product code or data.
-
-#### Where the skill and templates live (milestone 1)
-
-- Recommended: the `learning-note` skill in `.agents/skills/learning-note/`, which Codex scans, with a symlink at `.claude/skills/learning-note`. A pull request template carries the definition of done as a checklist. Labels: `reopen`, plus the setup's triage labels.
-- Left because it is tooling, with no product code or data.
-- **Answered with the user, 2026-12-14,** for the skill: `.agents/skills/learning-note/`, with a link at `.claude/skills/learning-note`. The pull request template isn't made yet.
-
-#### How the developer times focused work (milestone 1)
-
-- Recommended: any timer, with hours rounded to the quarter.
-- Left because it is a personal tool.
-
-#### Who records the actual hours in `PLAN.md` (milestone 1)
-
-(milestone 1 onward).
-
-- Recommended: the agent adds up the worklog's entries when each milestone is accepted, writes them under "Actual", and recomputes the remaining estimates.
-- Left because it is bookkeeping and doesn't change the estimates.
-
-#### Health checks (milestone 1, a reminder, not a question)
-
-The user asked on 2026-12-15 to be reminded of health checks when the build starts. Go through them with the user: the worker's liveness is built in milestone 5 ([ADR 0020](../adr/0020-backend-on-one-ec2-instance-with-a-job-worker.md), "Keeping the process alive"); the API's liveness and readiness are decided with ADR 0020's "Open when step 2 is planned again", entry 3, whose starting recommendation is written there.
-
-#### Schemas and roles for modules not built yet (milestone 2 on)
-
-- Recommended: the platform history adds each one when its module arrives.
-- Left because it is an additive migration either way.
-
-#### Seed data for development (milestone 4)
-
-- Recommended: none at first. If repeated runs need a Closet, a script uploads sample photos through the real upload path.
-- Left because it is dev tooling.
-
-#### How the hourly sweep is started locally (milestone 5)
-
-Found while this file was carried over (2026-12-15). In AWS, EventBridge Scheduler queues the sweep every hour. Locally, LocalStack starts only S3 and SQS, and ADR 0021 removed the dev-only poller that fired the sweep on a configured interval (ADR 0018). Nothing written down starts it now.
-- Starting point: what ADR 0018 had, a configured interval in development, now sending the sweep's message to LocalStack's queue so the worker takes it as in prod. Tests start the sweep directly.
-- Left because it is development tooling; the sweep itself is fixed by ADRs 0008 and 0020.
-
-## `testing.md`: what the tests prove, and where they run
-
-From the design phase's testing strategy. `docs/design/testing.md` takes it over at milestone 1. ADRs 0019, 0020 and 0021 changed its local tools and its jobs entry; the passages below follow them.
-
-### Decided
-
-1. **Each module's test surface**. These are the seams Matt Pocock's `tdd` asks to agree before writing tests, agreed here once for the slice.
-   - **Identity:** through its interface and the HTTP guard, with real sessions from `testUtils` and ID tokens signed by a test key.
-   - **Closet:** through its interface and the upload endpoints, with LocalStack's S3.
-   - **Item reading:** through the worker's job handler, called with the message as the worker receives it. The worker's own tests (ADR 0020's "Tests that must exist") and the flow test go through LocalStack's SQS.
-   - **Outfit rules:** in process, with no database.
-   - **Daily Outfits:** through its interface.
-   - **Across modules:** the isolation suite and the flow test, through HTTP.
-   - **Below an interface:** unit tests only where logic is dense, at the agent's choice. One that repeats a test at the interface is deleted ("replace, don't layer", `codebase-design`).
-   - **Why:** the promises that matter most (isolation, roles, claims) live in the database, where a mocked repository can't see them. Unit, integration and end-to-end tests all stay, weighted toward integration through module interfaces, as in Kent C. Dodds' testing trophy and Spotify's testing honeycomb.
-2. **Real modules, fakes only at the edge**.
-   - In a module's tests, every other module we write is the real one. Only outside services are faked: Bedrock, Google, and later Open-Meteo inside Weather. A fake sits where our code calls out, never between two of our modules (`tdd`'s `mocking.md`: "Don't mock your own classes/modules").
-   - **Fixtures:** each module offers, through its own contract, fixtures that put its data in a state, for example Closet making Items with given Details. They run under the owner's role, so no module writes another's tables (ADR 0009). They load only in tests, and a test fails if any other configuration loads them.
-   - **One composition root per process** (`api`, `worker`). Tests assemble the same root and change only the edges:
-     - configuration: Bedrock's endpoint, storage and the queue;
-     - providers: the clock, the random source and the test-key verifier.
-
-     Each module still builds its own outside client (ADR 0009).
-   - **Why:** a fake of our own module is a copy from memory. When the module changes, the copy doesn't, and the tests stay green over a real bug. Keeping such a fake honest needs a second suite run against both.
-   - **The exception:** one of our modules that is itself slow, not because it calls out. Faking it then needs that second suite. None exists on the slice.
-3. **The fake Bedrock is an HTTP server**. Item reading's real client points at it through configuration: the real SDK, `maxAttempts: 1` and the real timeout.
-   - It counts the requests it receives. Each test scripts it: an answer, malformed text, throttling, a 5xx, or a delay past the timeout.
-   - Its errors must be ones the SDK would retry. This is shown once with `maxAttempts: 3` giving three requests.
-   - Its answers are recorded from real Bedrock, called from the developer's computer (ADR 0021), by a script, and recorded again when the model or the prompt changes. A recording keeps the text output, the model id and the date, never a photo.
-   - **Why:** "at most 5 Bedrock requests per reading run" and "the SDK's retries off" are promises about requests reaching Bedrock. A fake above the SDK, at our own port or as a stub of `send()`, can't see the SDK's retries. If `maxAttempts` went back to its default of 3, such a test would stay green while Bedrock received up to 15 requests.
-   - **Cost (assumed):** 3–6 focused hours in all, about 2–4 more than a fake at our own port.
-   - **On the slice, what proves the fake still matches Bedrock:** the recording script and the manual journey with real Bedrock. A scheduled contract test belongs to After the local slice.
-4. **The flow test covers the whole journey** (ADR 0007 amended). It runs in Node with the app's own API client:
-   1. sign in with the test key;
-   2. add about 10 photos through the app's upload queue, interrupted once and resumed from its store;
-   3. reading through LocalStack's SQS, the worker and the fake Bedrock;
-   4. the Closet;
-   5. Today's three Suggestions;
-   6. "update required".
-
-   It checks that every photo arrives exactly once.
-   - **The upload queue's logic imports no browser API.** Its store, file reading and page state are injected. The store has two adapters: IndexedDB in the browser (ADR 0019), and a store in Node for the tests.
-   - **What it leaves to the manual journey:** what only the phone's browser does (the picker, re-encoding through the canvas, the screen locked).
-   - **Why:** HANDOFF §11.5 point 2 asks for an automated test on every boundary the journey crosses. ADR 0007's flow skipped the upload and the reading, the two riskiest (idempotency, DD-10).
-   - **Cost (assumed):** 4–8 focused hours.
-5. **CI starts the same Docker Compose file** the developer uses (`docker compose up --wait`), not service containers declared again in the workflow (ADR 0021).
-   - The environment is then described in one place (HANDOFF §10).
-   - Every pull request re-proves the local slice's acceptance point 4 for the backend: a fresh clone, with no volumes, comes up.
-6. **The local slice's pull-request checks**. "Red without" names the mechanism whose absence must turn the check red. `test-proof-debt-audit` uses this column at the slice's acceptance.
-
-   | # | Check | What it proves | Red without | What it doesn't prove | From |
-   |---|---|---|---|---|---|
-   | 1 | Typecheck and lint, backend and app | the code builds | — | behaviour | — |
-   | 2 | Architecture test | no import into another module's internals, no cycle; Better Auth only in Identity and the app's sign-in module; the Bedrock client only in Item reading; no module reads another's configuration keys; only the helper sets `app.account_id`; only the sweep uses `closet_sweep`; no `console`, and no logger but the one | each rule | SQL across schemas (row 5); deliberate misuse inside one process | ADRs 0005, 0009, 0012 |
-   | 3 | Spec drift | the committed OpenAPI spec matches the code, and the app's generated client matches the spec | the generation step | compatibility with older bundles: oasdiff starts with the first `app-rev` tag, at the proof path | ADR 0007 |
-   | 4 | Migrations from empty, with the init script | the one migrate command builds every schema; module roles own no table and have no `BYPASSRLS` | the init script's grants | Neon's own roles (step 2) | ADRs 0009, 0012, 0021 |
-   | 5 | Role test | each module role gets `permission denied` on every other schema | per-schema grants | misuse inside one process | ADR 0009 |
-   | 6 | RLS catalog test and per-role RLS tests | every per-account table has RLS enabled and forced, with its policy; A's context can't read or write B's rows; with no context nothing is visible | the policy, `FORCE` | a context set deliberately from the request (row 2 and review) | ADR 0012 |
-   | 7 | Forget test | Identity, Closet and Daily Outfits leave nothing of the account in their schemas or under its prefix | `forget` | the two passes and their fence, built before the first user | ADR 0013 |
-   | 8 | Identity | ID tokens with the wrong audience or issuer, expired or forged, are refused; the name, picture and provider tokens are never stored; `testUtils`, the test-key verifier and the module fixtures fail any configuration but the tests' | each check | real Google, tried by hand on the phone | ADRs 0005, 0007 |
-   | 9 | The upload, against LocalStack's S3 | 300 New Items a day and 10 MB per PUT; a second PUT to a slot gets 412; a PUT without its signed header and an expired link are refused; `complete` checks both objects and records the ETag; a photo carrying GPS is refused and deleted; `complete` again changes nothing; the upload sweep completes an abandoned upload and removes an Item with no photo after 24 hours | the signed `If-None-Match`, the GPS check, idempotency | real S3's handling of checksums, and the anonymous read, which LocalStack serves even with signature checks on (both on AWS in step 2, ADR 0021) | ADRs 0008, 0012, 0021 |
-   | 10 | Jobs, through the worker with LocalStack's SQS and the HTTP fake Bedrock | a timeout on the fifth attempt ends failed, with no sixth request; a redelivered message is processed once; at most 5 requests reach Bedrock per reading run; the race between an old run and the reopen's new run; a correction kept through a run; the daily Bedrock count stops calls; and every test in ADR 0020's "Tests that must exist" (two deliveries at once, the two crash tests, an Item deleted while read, `SIGTERM`, back-off, a message during a live lease, a frozen poll loop, the DLQ after 10 receives) | the claim, the lease, `maxAttempts: 1`, the count, delete-after-commit, the health signal | IAM, the instance's restart and recovery, and the shared load (on AWS, step 2, ADR 0020) | ADRs 0008, 0010, 0020 |
-   | 12 | Outfit rules | the golden tests, the oracle test, the property tests, and the 300-Item benchmark under 100 ms | the rules, the draw, the algorithm's bound | the time on the instance | The Suggestion engine |
-   | 13 | Daily Outfits, with the real Closet and Outfit rules | the first read makes one set; the starting rule ("7 of 10" and the missing part); the note when 10 Items make no Outfit; replacement when an Item changed or was deleted; a release that only changes rule versions replaces nothing; two first reads make one set; two reads that see the same change replace once | the lock on the day, the revision check | Swap, the Occasion change and the Weather, which aren't on the slice | The Suggestion engine |
-   | 14 | The isolation suite, through every endpoint | HANDOFF §11.5's cases of A against B; the listing test fails when an endpoint has no case | the account filter and RLS | the job handlers (rows 6 and 10 cover them through RLS) | HANDOFF §11.5, ADR 0012 |
-   | 15 | The flow test | the whole journey, across every boundary it crosses; every photo arrives exactly once after the queue is interrupted | the wiring between modules, the queue's idempotency | the phone itself (the manual journey) | ADR 0007, amended |
-   | 16 | The logging rule | the one logger accepts only ids, counts, durations and error kinds; nothing else logs (row 2) | the logger's closed set of fields | what a developer puts into an id field (review) | The local slice |
-   | 17 | The supply chain | Dependabot's updates, grouped weekly; gitleaks finds no secret in the change | the scan | — | ADR 0005 |
-   | 18 | The app | typecheck and lint; the browser's storage for Closet is wiped at sign-out and when the session is refused; "update required" reloads the page; the upload queue's own tests (resumed from its store, a 412 counted as done) | the wipe, the gate, the queue's states | the screens (the manual journey); the GPS test in a browser with Playwright (step 2) | ADRs 0007, 0013, 0019, DD-10 |
-
-   - **Rules for every check:**
-     - no AWS credentials;
-     - no network beyond the Compose services; Google and Bedrock are faked;
-     - no automatic retry of a failed test: a flaky test is a bug, fixed, or quarantined under the patch rule with a tech-debt entry;
-     - no coverage gate: a percentage rewards tests that run code without asserting anything, and the "red without" column takes its place;
-     - affected workspaces only (Platform and delivery).
-   - **Not on the slice:**
-     - **Screen tests:** the slice's six screens mostly show data and call logic tested elsewhere, and their visual design isn't set. They come when a screen gets logic of its own (Swap, Choice, correcting a Detail), preferably by moving that logic out of the screen and testing it in Node.
-     - **The GPS end-to-end test:** a browser test with Playwright, in step 2 (ADR 0019).
-     - **Mutation testing:** a later extension (point 9).
-7. **Proving the proofs**. A check that keeps a promise is shown red with its mechanism missing in the pull request that adds it. This is `tdd`'s red step, and the output goes in the pull request's body.
-   - The promise-keeping checks are isolation, RLS, roles, the architecture rules, `forget`, the claim and the 5-request limit, the upload's idempotency and the GPS check.
-   - The red run happens on the agent's machine and is never pushed, so it costs no CI minutes and leaves no red commit. It takes about 10–20 minutes per check.
-   - Together with the "red without" column and `test-proof-debt-audit` at the slice's acceptance (How agents and documents work during the build).
-8. **Where the table lives**. A ticket is history that the build doesn't update, so the living copy is in the repository.
-   - `docs/design/testing.md`, linked from `DESIGN.md`, holds:
-     - the rules for every check;
-     - points 1–5 and 7;
-     - the stages;
-     - the checks that cross modules (rows 1–6 and 14–17);
-     - the later extensions.
-   - Each module's design document lists its own tests (rows 7–13 and 18, split by module). Each test gets one line: what it proves, what turns it red, and what it doesn't prove.
-   - Each test lives in one place. This replaces "pointing to this ticket's table" in the comment above.
-
-> **Now:** row 11 (the dev poller's contract) is gone with the poller (ADR 0021), so the checks are numbered 1–10 and 12–18. "Eighteen checks" in the design phase means these seventeen.
-
-9. **Later extensions** (design intent, not built):
-   - **Mutation testing** with Stryker, starting with Outfit rules, which is pure and fast. It would run by hand or weekly, never in the pull-request checks. A mutant that survives shows code that could break with no test noticing, for example `attemptCount < 5` changed to `<= 5`. It is held back because each mutant reruns the tests (hours, with tests that touch the database) and because mutants that change no behaviour must be sorted out by hand. Revisit when `test-proof-debt-audit` finds proof debt.
-   - **Screen tests,** when a screen gets logic of its own (point 6).
-
-### Open at implementation
-
-#### Keeping tests apart in the database (milestone 1)
-
-- Recommended: one database per test worker, cloned from a template migrated once. Each test makes its own accounts. Tests are not wrapped in a transaction that rolls back, which would hide the transaction-local account context and break the race tests.
-- Left because it is the tests' own layout, with no product code or data.
-
-#### How the isolation suite lists every endpoint (milestone 3)
-
-- Recommended: read the operations from the committed spec, table-driven, so each case is a request actually run, not a name. Better Auth's routes, outside the spec, are listed from its router.
-- Left because HANDOFF §11.5 fixes the requirement; this is the mechanism inside the suite.
-
-#### The photos tests use (milestone 3)
-
-- Recommended: small generated JPEGs, one carrying GPS in its EXIF, committed to the repository. Never a real person's photo (ADR 0013: CI keeps no copy of a user's photo).
-- Left because it is a fixture detail.
-
-#### CI's time and GitHub Actions minutes (milestone 1)
-
-- Recommended: aim for pull-request checks under 10 minutes, and measure the first runs.
-- Assumptions behind the estimate:
-  - about 8 minutes a run and 5 runs a ticket, so about 40 minutes a ticket;
-  - 20–40 tickets a month, so 800–1,600 minutes.
-
-  GitHub Free includes US$12 of compute a month for private repositories, about 2,000 minutes on the Linux 2-core runner at US$0.006 a minute. With no payment method, workflows are blocked once it is used up, not billed ([GitHub's billing docs](https://docs.github.com/en/billing/concepts/product-billing/github-actions)). Dependabot's own jobs are free, but the checks on its pull requests count. If the minutes run short, cache the pnpm store and the Docker images before paying.
-- Left because it is measured, not decided.
-
-#### How faithful the fake Bedrock is (milestone 6)
-
-- Recommended: it copies the request checks real Bedrock applies to the calls Item reading makes (the model id, the image's size and format), and a recording keeps no image and no request body.
-- Left because it sits inside the test kit; point 3 fixes where the fake sits.
-
-#### Time in tests (milestone 1)
-
-- Recommended: short timeouts set through configuration, and `shared`'s clock injected. No `sleep`.
-- Left because it is a test detail.
-
-The race tests are an entry under [`daily-outfits.md`](#daily-outfitsmd).
-
-**The agent's own** (no question needed): Jest or Vitest, the layout of test files, and the Node store behind the upload queue in tests.
-
-**Left for the design check:** the stages after the local slice, the scheduled contract tests against Bedrock and the weather service, and whether a flow test on `prod` calls real Bedrock. See [The design check](#the-design-check-between-milestones-9-and-10).
 
 ## `identity.md`
 
@@ -426,6 +95,15 @@ Milestone 2. [ADR 0005](../adr/0005-sign-in-with-better-auth-and-native-id-token
 
 > **Now:** point 6 beyond "the first sign-in creates the Account" (the terms, the 18+ statement, the optional purposes and the guard that waits for them) is built in the Sign-up and consent block, after step 2. Point 8's deletion is built in the Account deletion block, after step 2; `forget` is built now (ADR 0013). Apple comes at the store release.
 
+### Tests
+
+Taken from the slice's pull-request checks when milestone 1 wrote [`testing.md`](testing.md) (2026-12-17). They move into this module's document when it is written.
+
+| Check | What it proves | Red without | What it doesn't prove | From |
+| --- | --- | --- | --- | --- |
+| Forget test | Identity leaves nothing of the account in its schema | `forget` | the two passes and their fence, built before the first user | ADR 0013 |
+| Identity | ID tokens with the wrong audience or issuer, expired or forged, are refused; the name, picture and provider tokens are never stored; `testUtils`, the test-key verifier and the module fixtures fail any configuration but the tests' | each check | real Google, tried by hand on the phone | ADRs 0005, 0007 |
+
 ### Open at implementation
 
 - [ADR 0019](../adr/0019-a-responsive-web-app-in-react-and-vite.md), Open at implementation, entries 1 (an HTTPS origin for the phone) and 2 (Google's button or Better Auth's redirect flow), both at milestone 2. Their recommendations are in the ADR.
@@ -487,11 +165,21 @@ Milestones 3 (the upload), 4 (the queue in the browser) and 5 (background jobs a
 - Lists and Suggestions show it; Item reading never reads it.
 - It is built in the local slice, so the upload contract is built once.
 
+### Tests
+
+Taken from the slice's pull-request checks when milestone 1 wrote [`testing.md`](testing.md) (2026-12-17). They move into this module's document when it is written.
+
+| Check | What it proves | Red without | What it doesn't prove | From |
+| --- | --- | --- | --- | --- |
+| Forget test | Closet leaves nothing of the account in its schema or under its prefix | `forget` | the two passes and their fence, built before the first user | ADR 0013 |
+| The upload, against LocalStack's S3 | 300 New Items a day and 10 MB per PUT; a second PUT to a slot gets 412; a PUT without its signed header and an expired link are refused; `complete` checks both objects and records the ETag; a photo carrying GPS is refused and deleted; `complete` again changes nothing; the upload sweep completes an abandoned upload and removes an Item with no photo after 24 hours | the signed `If-None-Match`, the GPS check, idempotency | real S3's handling of checksums, and the anonymous read, which LocalStack serves even with signature checks on (both on AWS in step 2, ADR 0021) | ADRs 0008, 0012, 0021 |
+| Jobs, through the worker with LocalStack's SQS and the HTTP fake Bedrock | a timeout on the fifth attempt ends failed, with no sixth request; a redelivered message is processed once; at most 5 requests reach Bedrock per reading run; the race between an old run and the reopen's new run; a correction kept through a run; the daily Bedrock count stops calls; and every test in ADR 0020's "Tests that must exist" (two deliveries at once, the two crash tests, an Item deleted while read, `SIGTERM`, back-off, a message during a live lease, a frozen poll loop, the DLQ after 10 receives) | the claim, the lease, `maxAttempts: 1`, the count, delete-after-commit, the health signal | IAM, the instance's restart and recovery, and the shared load (on AWS, step 2, ADR 0020) | ADRs 0008, 0010, 0020 |
+
 ### Open at implementation
 
 - [ADR 0020](../adr/0020-backend-on-one-ec2-instance-with-a-job-worker.md), Open at implementation: entries 1 (the 10 MB limit), 5 (CORS on the photo bucket) and 6 (a photo refused for GPS) at milestone 3; entries 2 (when the sweep removes an Item that never got its photo) and 3 (only one of the two files arrives) at milestone 5. Entry 4 comes after step 2.
-- [ADR 0021](../adr/0021-local-environment-on-localstack.md), Consequences: a check, not a question. The pinned LocalStack image passes the upload's checks before the upload is built on it (milestone 3). With it, locally and in CI, the auth token's license activation and a basic S3 and SQS round trip, under [`platform.md`](#platformmd-the-backend-the-repository-and-the-local-environment) (the user, 2026-12-17).
-- How the hourly sweep is started locally (milestone 5): under [`platform.md`](#platformmd-the-backend-the-repository-and-the-local-environment).
+- [ADR 0021](../adr/0021-local-environment-on-localstack.md), Consequences: a check, not a question. The pinned LocalStack image passes the upload's checks before the upload is built on it (milestone 3). With it, locally and in CI, the auth token's license activation and a basic S3 and SQS round trip, under [`platform.md`](platform.md) (the user, 2026-12-17).
+- How the hourly sweep is started locally (milestone 5): under [`platform.md`](platform.md).
 
 #### The backend's address and the storage host the phone sees (milestone 3)
 
@@ -551,7 +239,7 @@ Milestone 6. ADRs [0001](../adr/0001-hosted-model-and-rules-for-judgments.md), [
 ### Open at implementation
 
 - [ADR 0021](../adr/0021-local-environment-on-localstack.md), entry 1: which AWS account Bedrock is called in from the developer's computer (milestone 6).
-- How faithful the fake Bedrock is (milestone 6): under [`testing.md`](#testingmd-what-the-tests-prove-and-where-they-run).
+- How faithful the fake Bedrock is (milestone 6): under [`testing.md`](testing.md).
 
 #### The starting Bedrock model and route (milestone 6)
 
@@ -628,6 +316,14 @@ Warmth comes with Weather.
 - Match is veto rules with no score, and trying every combination costs almost nothing with rules.
 - A scored draw (a penalty for recent wear, a weighted random draw, diversity) is the direction for HANDOFF's later "ranking among good-enough Outfits". It is recorded on The Suggestion engine with its triggers.
 
+### Tests
+
+Taken from the slice's pull-request checks when milestone 1 wrote [`testing.md`](testing.md) (2026-12-17). They move into this module's document when it is written.
+
+| Check | What it proves | Red without | What it doesn't prove | From |
+| --- | --- | --- | --- | --- |
+| Outfit rules | the golden tests, the oracle test, the property tests, and the 300-Item benchmark under 100 ms | the rules, the draw, the algorithm's bound | the time on the instance | The Suggestion engine |
+
 ### Open at implementation
 
 #### The engine's budget (milestone 7)
@@ -691,6 +387,15 @@ It passes "no forecast", the product's real path for a day without one (§4.1), 
   - It doesn't build: Swap and its rounds, the Outfits shown, the Occasion change, Weather and cold days, the six days ahead, filling empty places, the short-day note and Unavailable. All of these come after the proof path (§11.6).
 
 **Versions per set in view** (from the macro shape): a set keeps the rule-set versions it was judged with. A new rule set applies from the next Swap or the next day, so a release never replaces a Suggestion on its own (HANDOFF §4.2).
+
+### Tests
+
+Taken from the slice's pull-request checks when milestone 1 wrote [`testing.md`](testing.md) (2026-12-17). They move into this module's document when it is written.
+
+| Check | What it proves | Red without | What it doesn't prove | From |
+| --- | --- | --- | --- | --- |
+| Forget test | Daily Outfits leaves nothing of the account in its schema | `forget` | the two passes and their fence, built before the first user | ADR 0013 |
+| Daily Outfits, with the real Closet and Outfit rules | the first read makes one set; the starting rule ("7 of 10" and the missing part); the note when 10 Items make no Outfit; replacement when an Item changed or was deleted; a release that only changes rule versions replaces nothing; two first reads make one set; two reads that see the same change replace once | the lock on the day, the revision check | Swap, the Occasion change and the Weather, which aren't on the slice | The Suggestion engine |
 
 ### Open at implementation
 
