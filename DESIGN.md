@@ -116,7 +116,7 @@ This index stays until every part has its design document. At the start of the m
 | Milestone 3 | An integrity checksum on presigned PUTs | [`closet.md`](docs/design/carried-over.md#closetmd) |
 | Milestone 3 | How the isolation suite lists every endpoint | [`testing.md`](docs/design/carried-over.md#testingmd-what-the-tests-prove-and-where-they-run) |
 | Milestone 3 | The photos tests use | [`testing.md`](docs/design/carried-over.md#testingmd-what-the-tests-prove-and-where-they-run) |
-| Milestone 3 | A check, not a question: the pinned LocalStack image passes the upload's checks before the upload is built on it | [ADR 0021](docs/adr/0021-local-environment-on-localstack.md), Consequences |
+| Milestone 3 | A check, not a question: the pinned LocalStack image passes the upload's checks before the upload is built on it; with it, locally and in CI, the auth token's license activation and a basic S3 and SQS round trip | [ADR 0021](docs/adr/0021-local-environment-on-localstack.md), Consequences; [`platform.md`](docs/design/carried-over.md#platformmd-the-backend-the-repository-and-the-local-environment) |
 | Milestone 3 | How the 10 MB limit is enforced: the slot carries each file's size, and `Content-Length` is signed | [ADR 0020](docs/adr/0020-backend-on-one-ec2-instance-with-a-job-worker.md), Open at implementation, entry 1 |
 | Milestone 3 | CORS on the photo bucket for the browser's PUT | ADR 0020, Open at implementation, entry 5 |
 | Milestone 3 | What happens when `complete` refuses a photo for GPS: the page's message, and the Item removed at once | ADR 0020, Open at implementation, entry 6 |

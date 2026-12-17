@@ -143,7 +143,14 @@ navigation, server state, and the store behind the upload queue.
 
 **The local environment**, rewritten from the local slice for ADRs 0019, 0020 and 0021 (ADR 0021 holds the detail):
 
-- Docker Compose starts Postgres 18 (`postgres:18.7`) and LocalStack for S3 and SQS. The LocalStack image is pinned to a dated release and needs `LOCALSTACK_AUTH_TOKEN` from the developer's environment. Signature checks are on.
+- Docker Compose starts Postgres 18 (`postgres:18.7`) and LocalStack for S3 and SQS. The LocalStack image is pinned to a dated release and quits without `LOCALSTACK_AUTH_TOKEN`. Signature checks are on.
+- **LocalStack's auth token** (the user, 2026-12-17):
+  - On the developer's computer it lives in `~/.config/closet/localstack.env`, outside the repository and outside the shell's profile, so no other process inherits it. In CI it is the GitHub Actions secret `LOCALSTACK_AUTH_TOKEN` (the start-the-build runbook, step 3).
+  - Only the LocalStack service receives it. The `api`, the `worker`, the web app, the package scripts and the other services never see it. Recommended: Compose's `env_file` on that one service, required, with CI writing the secret to a file only its job reads and pointing Compose at it.
+  - A missing token stops `docker compose up` with a clear error before any service starts.
+  - It is never printed or logged. Commands that print a container's environment, such as `docker compose config` and `docker inspect`, are kept out of scripts and CI.
+  - Agents never open, print or edit the file.
+  - **Proved locally and in CI at milestone 3's start,** where LocalStack first joins Compose, with ADR 0021's check of the pinned image: LocalStack reports its license activated, and S3 and SQS answer a basic round trip (an object written and read back, a message sent and received). Until then, a one-off run of the pinned image checks the personal token (the user, 2026-12-17).
 - The backend's two processes, `api` and `worker`, and the Vite dev server run on the host. Configuration comes from the environment.
 - The S3 client uses `requestChecksumCalculation: "WHEN_REQUIRED"` everywhere.
 - The worker reads LocalStack's SQS as it reads SQS in prod. There is no dev-only poller.
@@ -483,7 +490,7 @@ Milestones 3 (the upload), 4 (the queue in the browser) and 5 (background jobs a
 ### Open at implementation
 
 - [ADR 0020](../adr/0020-backend-on-one-ec2-instance-with-a-job-worker.md), Open at implementation: entries 1 (the 10 MB limit), 5 (CORS on the photo bucket) and 6 (a photo refused for GPS) at milestone 3; entries 2 (when the sweep removes an Item that never got its photo) and 3 (only one of the two files arrives) at milestone 5. Entry 4 comes after step 2.
-- [ADR 0021](../adr/0021-local-environment-on-localstack.md), Consequences: a check, not a question. The pinned LocalStack image passes the upload's checks before the upload is built on it (milestone 3).
+- [ADR 0021](../adr/0021-local-environment-on-localstack.md), Consequences: a check, not a question. The pinned LocalStack image passes the upload's checks before the upload is built on it (milestone 3). With it, locally and in CI, the auth token's license activation and a basic S3 and SQS round trip, under [`platform.md`](#platformmd-the-backend-the-repository-and-the-local-environment) (the user, 2026-12-17).
 - How the hourly sweep is started locally (milestone 5): under [`platform.md`](#platformmd-the-backend-the-repository-and-the-local-environment).
 
 #### The backend's address and the storage host the phone sees (milestone 3)

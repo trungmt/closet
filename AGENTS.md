@@ -90,4 +90,16 @@ Chat stays concise: the note does the teaching. When the developer asks a questi
 
 Commands live in the README and in the `package.json` scripts. Run them from there, so they stay in one place.
 
-<!-- /setup-matt-pocock-skills adds its "## Agent skills" block below this line (docs/runbooks/start-the-build.md, step 5). -->
+## Agent skills
+
+### Issue tracker
+
+Issues and tickets live in this repository's GitHub Issues, used through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human` and `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the root. See `docs/agents/domain.md`.

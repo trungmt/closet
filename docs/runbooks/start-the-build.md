@@ -16,7 +16,7 @@ A fresh clone comes up with the commands in the repository and these prerequisit
 - Docker, with Compose v2 (`docker compose up --wait`);
 - the GitHub CLI, `gh`, at 2.94 or later, which has sub-issues;
 - Claude Code and Codex;
-- a LocalStack auth token (step 3);
+- a LocalStack personal auth token in `~/.config/closet/localstack.env` (step 3);
 - Node and the package manager, at the versions milestone 1 chooses (DESIGN.md's open entries: Node's version, and the repository's layout).
 
 ## 1. The private GitHub repository
@@ -46,13 +46,18 @@ A fresh clone comes up with the commands in the repository and these prerequisit
 ## 3. LocalStack: an account and two auth tokens
 
 1. Create a LocalStack account on the free Hobby plan (ADR 0021, the user's choice of 2026-12-14). The Hobby plan forbids commercial use: revisit before the app earns money.
-2. Create a personal auth token for the developer's computer, and set it as `LOCALSTACK_AUTH_TOKEN` outside the repository, for example in the shell's profile. The pinned LocalStack image quits without it.
-3. Create a CI auth token, and store it as a GitHub Actions secret: `gh secret set LOCALSTACK_AUTH_TOKEN`.
+2. Copy the Personal Auth Token from the console's Auth Tokens page, for the developer's computer. The pinned LocalStack image quits without it.
+3. Keep it in `~/.config/closet/localstack.env`, as the one line `LOCALSTACK_AUTH_TOKEN=ls-…`, with no `export` and no quotes. The folder is at mode 700 and the file at 600.
+   - **Not in the shell's profile** (the user, 2026-12-17): every process an interactive shell starts would inherit it (npm scripts, other projects, coding agents, other CLI tools), and only LocalStack needs it. Only the LocalStack service receives it (`platform.md`'s section of [`carried-over.md`](../design/carried-over.md)).
+   - The developer writes the file with an editor. Agents never open, print or edit it.
+4. Create a CI auth token, and store it as a GitHub Actions secret of this repository. In the repository's folder, `gh secret set LOCALSTACK_AUTH_TOKEN` asks for it with hidden input.
 
-**Check:**
-- In a new shell, `test -n "$LOCALSTACK_AUTH_TOKEN" && echo set` prints `set`.
+**Check** (each prints a verdict, never the token):
+- `stat -c '%a %n' ~/.config/closet ~/.config/closet/localstack.env` shows `700` and `600`.
+- In a new shell, `test -z "${LOCALSTACK_AUTH_TOKEN-}" && echo absent` prints `absent`: no shell inherits it.
 - `gh secret list` shows `LOCALSTACK_AUTH_TOKEN`.
 - `git status` shows no file holding a token.
+- The personal token activates a license: one run of the pinned image with `--env-file ~/.config/closet/localstack.env` logs the license as activated, and `/_localstack/health` answers. The CI token is proved when LocalStack joins Compose and CI at milestone 3's start (`platform.md`).
 
 ## 4. The README
 
