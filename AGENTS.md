@@ -1,5 +1,3 @@
-> **Start of the build.** If `docs/agents/issue-tracker.md` doesn't exist, the build hasn't started. Before anything else, walk the user through [`docs/runbooks/start-the-build.md`](docs/runbooks/start-the-build.md) one step at a time, confirming each.
-
 # Agents
 
 Closet is a web app that suggests what to wear using only the clothes a person already owns. Its first user is a member of the developer's family. The developer builds it with AI agents writing most of the code, to learn backend and cloud practice they can explain in an interview ([HANDOFF](HANDOFF.md) §1).
