@@ -26,4 +26,19 @@ Entries are appended at the bottom, one section per ticket (the user, 2026-12-14
 
 ## Entries
 
-None yet.
+## 2026-12-19 · #4 The phone's browser shows the backend's liveness reply
+
+- **Pull request:** #<pr>. **Milestone:** 1.
+- **Decisions:**
+  - Node pinned in `.nvmrc`, pnpm in `packageManager` ([`platform.md`](design/platform.md), Node's version).
+  - The client generated with openapi-typescript and called through openapi-fetch, reading the spec through a dev dependency on the backend; one TypeScript, 6.0; oxlint and Prettier; a strict one-day wait before a new dependency version is installed ([`platform.md`](design/platform.md), Choices).
+  - openapi-typescript's peer range widened to TypeScript 6.0 ([TD-1](tech-debt.md)).
+  - Vitest in every workspace ([`testing.md`](design/testing.md), the agent's own choices).
+  - The liveness page shows only the request and the reply; the translation library comes with milestone 2's sign-in ([`app.md`](design/app.md), the user, 2026-12-19).
+- **Open entries answered:** none; milestone 1's were answered at its start. One question was asked during the ticket, the page's text, recorded above.
+- **Reopens raised:** none.
+- **Surprises:**
+  - pnpm 12's default one-day wait isn't strict: it quietly excluded a version released hours earlier, which the review caught. Setting the wait explicitly made it strict.
+  - The toolchain had moved past the design phase: NestJS 12, Vite 8, React Router 8, pnpm 12. TypeScript 7 can't be used yet. Both official starters now ship oxlint.
+  - The backend's `PORT` and `HOST` keep their defaults in `main.ts` until `shared`'s configuration arrives.
+- **Learning note:** [`2026-12-19-4-liveness-reply.md`](learning-notes/2026-12-19-4-liveness-reply.md).
