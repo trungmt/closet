@@ -102,7 +102,7 @@ The stages after the slice, the scheduled contract tests against Bedrock and the
 
 No question needed: Jest or Vitest, the layout of test files, and the Node store behind the upload queue in tests.
 
-- **Vitest in every workspace** (#4), as the NestJS 12 starter ships it. Vite's transform emits decorator metadata, so Nest's injection works in tests with no SWC plugin.
+- **Vitest in every workspace** (#4), as the NestJS 12 starter ships it, with no SWC plugin. Nest's injection by type needs decorator metadata, which Vite's transform emits: a throwaway test showed it on 2026-12-19, and the first provider injected into a tested module proves it for good.
 
 ## Open at implementation
 

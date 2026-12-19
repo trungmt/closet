@@ -1,11 +1,14 @@
 packages:
   - apps/*
   - packages/*
+# A version must be a day old before it is installed. Set explicitly, the wait
+# is strict: a younger version fails the install instead of being added to an
+# exclude list without a word (pnpm's built-in default is the same day, but
+# not strict).
+minimumReleaseAge: 1440
 allowBuilds:
+  # Usage telemetry pulled in by swagger-ui-dist, through @nestjs/swagger.
   '@scarf/scarf': false
-minimumReleaseAgeExclude:
-  - '@tanstack/query-core@5.108.9'
-  - '@tanstack/react-query@5.108.9'
 overrides:
   # openapi-typescript 7.13 declares TypeScript ^5.x as its peer; the repository
   # is on 6.0, which keeps the compiler API it prints with. Why, and when this

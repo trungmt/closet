@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api.ts';
 
-const request = 'GET /api/health/live';
+const path = '/api/health/live';
 
 /**
  * Milestone 1's check: the backend's liveness reply, shown as it arrived.
@@ -13,18 +13,18 @@ export function LivenessPage() {
   const liveness = useQuery({
     queryKey: ['liveness'],
     queryFn: async () => {
-      const { data, error, response } = await api.GET('/api/health/live');
-      return { status: response.status, body: data ?? error };
+      const { data, error, response } = await api.GET(path);
+      return { httpStatus: response.status, body: data ?? error };
     },
   });
 
   return (
     <main style={{ fontFamily: 'monospace', padding: '1rem', overflowWrap: 'anywhere' }}>
       <code>
-        {request} → {liveness.isPending && '…'}
+        GET {path} → {liveness.isPending && '…'}
         {liveness.isError && `✕ ${liveness.error.name}`}
         {liveness.isSuccess &&
-          `${liveness.data.status} ${JSON.stringify(liveness.data.body) ?? ''}`}
+          `${liveness.data.httpStatus} ${JSON.stringify(liveness.data.body) ?? ''}`}
       </code>
     </main>
   );
