@@ -1,0 +1,21 @@
+{
+  "name": "@closet/api-client",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "openapi-typescript node_modules/@closet/backend/openapi.json -o src/schema.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.17.0"
+  },
+  "devDependencies": {
+    "@closet/backend": "workspace:*",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "~6.0.3"
+  }
+}

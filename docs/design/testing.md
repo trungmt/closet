@@ -102,6 +102,8 @@ The stages after the slice, the scheduled contract tests against Bedrock and the
 
 No question needed: Jest or Vitest, the layout of test files, and the Node store behind the upload queue in tests.
 
+- **Vitest in every workspace** (#4), as the NestJS 12 starter ships it. Vite's transform emits decorator metadata, so Nest's injection works in tests with no SWC plugin.
+
 ## Open at implementation
 
 ### Keeping tests apart in the database (milestone 1)

@@ -26,4 +26,12 @@ An entry is written in the pull request that takes the shortcut. Entries are num
 
 ## Entries
 
-None yet.
+## TD-1: openapi-typescript's peer range widened to TypeScript 6.0
+
+- **Taken:** 2026-12-19, ticket #4, pull request #<pr>.
+- **The shortcut:** an override in `pnpm-workspace.yaml` (`openapi-typescript>typescript:peer`) accepts TypeScript 6.0 where openapi-typescript 7.13 declares `^5.x`. Without it, every install warns of an unmet peer.
+- **The long-lived route:** a client generator whose declared range covers the repository's TypeScript.
+- **Owning module:** the platform (the API client).
+- **Bounded constraint:** the repository needs TypeScript 6.0 for Nest's CLI, and openapi-typescript's last release (February 2026) predates it. 6.0 keeps the compiler API the generator prints with, and the spec drift check (#5) fails if the generated client stops matching the spec.
+- **Removal condition:** openapi-typescript declares TypeScript 6 or later, or the generator is replaced (`platform.md`, Choices).
+- **Goes by:** the design check between milestones 9 and 10, where the generator is chosen again if openapi-typescript has not moved.

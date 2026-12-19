@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  '@scarf/scarf': false
+minimumReleaseAgeExclude:
+  - '@tanstack/query-core@5.108.9'
+  - '@tanstack/react-query@5.108.9'
+overrides:
+  # openapi-typescript 7.13 declares TypeScript ^5.x as its peer; the repository
+  # is on 6.0, which keeps the compiler API it prints with. Why, and when this
+  # goes: docs/design/platform.md, "TypeScript 6.0 and the client generator".
+  openapi-typescript>typescript:peer: ^5.0.0 || ~6.0.0
