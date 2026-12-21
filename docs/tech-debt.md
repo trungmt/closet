@@ -28,7 +28,7 @@ An entry is written in the pull request that takes the shortcut. Entries are num
 
 ## TD-1: openapi-typescript's peer range widened to TypeScript 6.0
 
-- **Taken:** 2026-12-19, ticket #4, pull request #<pr>.
+- **Taken:** 2026-12-19, ticket #4, pull request #8.
 - **The shortcut:** an override in `pnpm-workspace.yaml` (`openapi-typescript>typescript:peer`) accepts TypeScript 6.0 where openapi-typescript 7.13 declares `^5.x`. Without it, every install warns of an unmet peer.
 - **The long-lived route:** a client generator whose declared range covers the repository's TypeScript.
 - **Owning module:** the platform (the API client).

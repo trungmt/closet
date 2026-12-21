@@ -27,7 +27,7 @@ Entries are appended at the bottom, one section per ticket (the user, 2026-12-14
 
 ## 2026-12-19 · #4 The phone's browser shows the backend's liveness reply
 
-- **Pull request:** #<pr>. **Milestone:** 1.
+- **Pull request:** #8. **Milestone:** 1.
 - **Decisions:**
   - Node pinned in `.nvmrc`, pnpm in `packageManager` ([`platform.md`](design/platform.md), Node's version).
   - The client generated with openapi-typescript and called through openapi-fetch, reading the spec through a dev dependency on the backend; one TypeScript, 6.0; oxlint and Prettier; a strict one-day wait before a new dependency version is installed ([`platform.md`](design/platform.md), Choices).
