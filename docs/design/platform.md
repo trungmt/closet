@@ -117,7 +117,7 @@ The platform's checks cross modules, so [`testing.md`](testing.md) holds them: t
 
 **Answered with the user, 2026-12-17:** no GitHub pull request template. A pull request's body follows the `pr` skill's template (Summary, Evidence, Merge Danger), as `AGENTS.md` already asks.
 
-- The red runs' output goes in Evidence. The worklog entry and the learning note are files in the diff.
+- The red runs' output goes in Evidence. The worklog entry is a file in the diff. The learning note stays on the developer's computer (the user, 2026-12-21).
 - The definition of done stays a list in `AGENTS.md`, not a checklist in the body.
 - The design phase recommended a template carrying the definition of done as a checklist. Two templates for one body would have competed with the skill's.
 - **Answered with the user, 2026-12-14,** for the skill: `.agents/skills/learning-note/`, with a link at `.claude/skills/learning-note`. The labels are `reopen` and the setup's triage labels, made at the start of the build.

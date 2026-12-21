@@ -21,7 +21,6 @@ Entries are appended at the bottom, one section per ticket (the user, 2026-12-14
 - **Open entries answered:** each "Open at implementation" entry answered, or none.
 - **Reopens raised:** a link to each `reopen` issue, or none.
 - **Surprises:** risks that hit, or none.
-- **Learning note:** <link to docs/learning-notes/…>.
 ```
 
 ## Entries
@@ -41,4 +40,3 @@ Entries are appended at the bottom, one section per ticket (the user, 2026-12-14
   - pnpm 12's default one-day wait isn't strict: it quietly excluded a version released hours earlier, which the review caught. Setting the wait explicitly made it strict.
   - The toolchain had moved past the design phase: NestJS 12, Vite 8, React Router 8, pnpm 12. TypeScript 7 can't be used yet. Both official starters now ship oxlint.
   - The backend's `PORT` and `HOST` keep their defaults in `main.ts` until `shared`'s configuration arrives.
-- **Learning note:** [`2026-12-19-4-liveness-reply.md`](learning-notes/2026-12-19-4-liveness-reply.md).

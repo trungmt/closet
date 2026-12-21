@@ -61,3 +61,6 @@ lerna-debug.log*
 
 # The developer's focused hours per ticket, kept on their computer (docs/worklog.md)
 .local/
+
+# Learning notes, kept on the developer's computer (AGENTS.md, the user, 2026-12-21)
+docs/learning-notes/

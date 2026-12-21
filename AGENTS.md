@@ -79,7 +79,7 @@ All of it in the ticket's pull request:
 - Each check that keeps a promise (isolation, RLS, roles, the architecture rules, `forget`, the claim and the 5-request limit, the upload's idempotency, the GPS check) was run red on your machine with its mechanism missing, and that output is in the pull request's body.
 - Every decision taken is recorded: in the module's design document, an ADR, the tech-debt log, or an answered "Open at implementation" entry.
 - An entry in [`docs/worklog.md`](docs/worklog.md). Ask the developer for their focused hours at the end of the ticket, and write them in `.local/hours.md`, which stays on their computer (`docs/worklog.md` says how).
-- A learning note, written with the `learning-note` skill, in `.agents/skills/learning-note/` and linked from `.claude/skills/` (the user, 2026-12-14).
+- A learning note, written with the `learning-note` skill, in `.agents/skills/learning-note/` and linked from `.claude/skills/` (the user, 2026-12-14). It stays on the developer's computer: git ignores `docs/learning-notes/`, so the note is neither in the pull request nor on GitHub (the user, 2026-12-21).
 - The developer's approval.
 
 Chat stays concise: the note does the teaching. When the developer asks a question, answer it directly, then say why, then give a small example.

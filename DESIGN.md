@@ -130,6 +130,6 @@ Two more entries belong to Building the Closet, after step 2: whether a camera s
 Answered with the user on 2026-12-14 (Documents and agent workflow, entries 1 and 4):
 - the `learning-note` skill lives in `.agents/skills/learning-note/`, with a link at `.claude/skills/learning-note`;
 - the worklog gets one section per ticket, appended at the bottom;
-- learning notes are named `docs/learning-notes/YYYY-MM-DD-<ticket>.md`, in English, and linked from the worklog.
+- learning notes are named `docs/learning-notes/YYYY-MM-DD-<ticket>.md`, in English. Since 2026-12-21 they stay on the developer's computer, where git ignores them, and the worklog doesn't link them (the user).
 
 Answered on 2026-12-17, at the start of the build: the setup's `## Agent skills` block went into `AGENTS.md`, as the runbook recommended (step 5).
