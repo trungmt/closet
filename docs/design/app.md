@@ -17,7 +17,7 @@ The single-page app the first user opens from a link in their phone's browser: R
 
 ## Promises and invariants
 
-- **One origin.** The API sits under `/api` on the web app's origin, so there is no CORS. Locally, Vite's dev server sends `/api` to the backend (ADR 0019).
+- **One origin.** The API sits under `/api` on the web app's origin, so there is no CORS. Locally, Vite's dev server sends `/api` to the backend (ADR 0019). Vite's own CORS for localhost origins is off too (#4).
 - **Every photo is re-encoded** through a canvas to about 2048 px, with a thumbnail of about 512 px, which drops all metadata, GPS included. Closet still refuses a photo that carries GPS (ADR 0019).
 - **The upload queue** (design debt DD-10):
   - kept in IndexedDB, run while the page is open, and resumed where it stopped when the page is opened again;
@@ -30,6 +30,7 @@ The single-page app the first user opens from a link in their phone's browser: R
   - No `app-rev` tag exists yet, so oasdiff has nothing to compare until step 2. The slice checks drift between the code and the committed spec.
 - **Better Auth** is imported only by the app's one sign-in module. An architecture test fails otherwise (ADR 0005).
 - **Every text is translatable,** and formats come from the phone. The app reports its language each time it opens, always English in the MVP (HANDOFF §11.2; `identity.md`'s section of [`carried-over.md`](carried-over.md), point 7).
+  - Milestone 1's liveness page shows only the request and the backend's reply, with no sentence of its own, so it holds nothing to translate. The translation library is chosen with the first product screen, milestone 2's sign-in (the user, 2026-12-19).
 
 ## What it must not know
 

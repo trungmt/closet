@@ -68,12 +68,21 @@ From ADRs 0019, 0020 and 0021:
   - It is never printed or logged. Commands that print a container's environment, such as `docker compose config` and `docker inspect`, are kept out of scripts and CI.
   - Agents never open, print or edit the file.
   - **Proved locally and in CI at milestone 3's start,** where LocalStack first joins Compose, with ADR 0021's check of the pinned image: LocalStack reports its license activated, and S3 and SQS answer a basic round trip (an object written and read back, a message sent and received). Until then, a one-off run of the pinned image checks the personal token.
-- **On the host:** the backend's `api` and `worker`, and the Vite dev server. Configuration comes from the environment.
+- **On the host:** the backend's `api` and `worker`, and the Vite dev server. Configuration comes from the environment. The backend listens on loopback; only the Vite dev server listens on the Wi-Fi network (#4).
 - The S3 client uses `requestChecksumCalculation: "WHEN_REQUIRED"` everywhere.
 - The worker reads LocalStack's SQS as it reads SQS in prod. There is no dev-only poller.
 - Bedrock is called for real from the developer's computer, through SSO, in an AWS account whose retention is `none` (ADR 0021's entry 1, milestone 6).
 - The phone's browser opens the Vite dev server over Wi-Fi. Google sign-in there needs an HTTPS origin (ADR 0019's entry 1, milestone 2).
 - The setup before milestone 1 is the [start-the-build runbook](../runbooks/start-the-build.md). AWS waits until milestone 6, and no Android tools are needed.
+
+## Choices
+
+The agent's own, taken in #4 (`AGENTS.md`):
+
+- **The spec and the client.** The backend's `openapi` script writes the spec from the built code, with the app assembled as `main.ts` assembles it but never listening; `main.ts`, the tests and the spec share one setup function, so all three see the same routes. The client is generated with openapi-typescript and called through openapi-fetch: the generated file holds only types, so a spec change shows as a small diff. Hey API and Orval also write TanStack Query hooks, but are at 0.x with breaking releases and have half its downloads or fewer (npm, 2026-12-19). `packages/api-client` reads the spec through a dev dependency on the backend, so a backend change marks the client and the web app as affected; read by a path, a changed spec would skip the client's checks.
+- **TypeScript 6.0 and the client generator.** One TypeScript, 6.0, everywhere. TypeScript 7, the native compiler, has no JavaScript compiler API, which Nest's CLI and openapi-typescript use. An override accepts 6.0 in openapi-typescript's older peer range ([TD-1](../tech-debt.md)). Revisit when both support 7.
+- **Lint and format: oxlint and Prettier,** as the NestJS starter and Vite's React template ship them. Warnings fail the lint. typescript-eslint, the alternative, supports TypeScript only below 6.1.
+- **A dependency version must be a day old** to be installed (`minimumReleaseAge` in `pnpm-workspace.yaml`). Set explicitly, the wait is strict: a younger version fails the install, where pnpm's default adds it to an exclude list without a word.
 
 ## Tests
 
@@ -92,6 +101,7 @@ The platform's checks cross modules, so [`testing.md`](testing.md) holds them: t
 - Node 26 entered Active LTS only on 28 October 2026, too new for the user's taste. Node 24 is in Maintenance LTS until 30 April 2028 (the Node.js release schedule, read 2026-12-17).
 - The design phase's reason, Lambda's runtime, no longer holds (ADR 0020).
 - Moving to a newer line is a one-line change. Revisit before Node 24's end of life.
+- **Pinned in `.nvmrc`** (#4), read by nvm on the host, by `actions/setup-node`'s `node-version-file` in CI (#5), and by the Docker image as a build argument. pnpm is pinned by the root `package.json`'s `packageManager`, and another pnpm on the host switches to it.
 
 ### The repository's layout, and "affected workspaces" (milestone 1)
 
@@ -107,7 +117,7 @@ The platform's checks cross modules, so [`testing.md`](testing.md) holds them: t
 
 **Answered with the user, 2026-12-17:** no GitHub pull request template. A pull request's body follows the `pr` skill's template (Summary, Evidence, Merge Danger), as `AGENTS.md` already asks.
 
-- The red runs' output goes in Evidence. The worklog entry and the learning note are files in the diff.
+- The red runs' output goes in Evidence. The worklog entry is a file in the diff. The learning note stays on the developer's computer (the user, 2026-12-21).
 - The definition of done stays a list in `AGENTS.md`, not a checklist in the body.
 - The design phase recommended a template carrying the definition of done as a checklist. Two templates for one body would have competed with the skill's.
 - **Answered with the user, 2026-12-14,** for the skill: `.agents/skills/learning-note/`, with a link at `.claude/skills/learning-note`. The labels are `reopen` and the setup's triage labels, made at the start of the build.
@@ -128,7 +138,7 @@ The platform's checks cross modules, so [`testing.md`](testing.md) holds them: t
 
 **Gone through with the user, 2026-12-17.** The user had asked on 2026-12-15 to be reminded when the build starts.
 
-- **Milestone 1's reply from the backend is the API's liveness endpoint:** it answers HTTP and never touches Postgres, as ADR 0020's starting recommendation has it.
+- **Milestone 1's reply from the backend is the API's liveness endpoint:** it answers HTTP and never touches Postgres, as ADR 0020's starting recommendation has it. Built in #4, and never cached. Until Postgres arrives (#6), only the code's shape keeps it away from the database.
 - **The API's readiness** (the configuration loaded, one connection to Postgres made, checked only at start and during a deploy) is decided with ADR 0020's "Open when step 2 is planned again", entry 3.
 - **The worker's health signal** is built in milestone 5 (ADR 0020, "Keeping the process alive"). Docker alone restarts a container that exited, not one marked unhealthy, so a worker that finds itself frozen must exit, or another tool must restart it.
 

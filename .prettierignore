@@ -1,0 +1,12 @@
+# Hand-written documents keep their own line breaks.
+*.md
+docs/
+
+# Generated, and checked against their source instead (ADR 0007).
+apps/backend/openapi.json
+packages/api-client/src/schema.ts
+
+pnpm-lock.yaml
+
+# Agent skills are documents, kept as their authors wrote them.
+.agents/

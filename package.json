@@ -1,0 +1,18 @@
+{
+  "name": "closet",
+  "private": true,
+  "packageManager": "pnpm@12.30.1",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @closet/backend --filter @closet/web dev",
+    "generate": "pnpm --filter @closet/backend openapi && pnpm --filter @closet/api-client generate",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "oxlint": "^1.98.0",
+    "prettier": "^3.10.3"
+  }
+}

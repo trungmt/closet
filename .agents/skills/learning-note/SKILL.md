@@ -5,7 +5,7 @@ description: Write the learning note that closes a ticket. Use when a ticket's w
 
 # Learning note
 
-A learning note teaches the developer what one ticket did and why, so they can review it and explain it in an interview. Each ticket leaves one, in its own pull request.
+A learning note teaches the developer what one ticket did and why, so they can review it and explain it in an interview. Each ticket leaves one, on the developer's computer: git ignores `docs/learning-notes/`, so the note never reaches the pull request or GitHub (the user, 2026-12-21).
 
 This skill lives in `.agents/skills/learning-note/`, which Codex scans; Claude Code reaches it through the link at `.claude/skills/learning-note` (the user, 2026-12-14).
 
@@ -27,7 +27,7 @@ Write in English.
 
 1. **Pick the form.** A trivial ticket (configuration, a rename, a version bump) takes the short form. Every other ticket takes the full form.
 2. **Write each section** of that form from this ticket's diff, its issue and the decisions it recorded.
-3. **Save** the note as `docs/learning-notes/<YYYY-MM-DD>-<ticket>.md`, and link it from the ticket's entry in `docs/worklog.md`.
+3. **Save** the note as `docs/learning-notes/<YYYY-MM-DD>-<ticket>.md`. Don't commit it, and don't link it from `docs/worklog.md`: the link would lead nowhere on GitHub.
 
 The note is done when every section of its form describes this ticket's actual changes, and every new term is defined where it first appears. In the full form, at least two alternatives are compared, each with when it would make sense.
 

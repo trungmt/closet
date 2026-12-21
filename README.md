@@ -3,7 +3,7 @@
 A web app that suggests what to wear using clothes uploaded from your closet.
 
 > [!NOTE]
-> **Early development.** The design is finished and the code is just starting, so there is nothing to run yet. Closet is built first for one user, a member of the developer's family, and isn't open to the public yet.
+> **Early development.** The code has just started: the web app shows the backend's liveness reply, and nothing more yet. Closet is built first for one user, a member of the developer's family, and isn't open to the public yet.
 
 ## How it's built
 
@@ -34,18 +34,53 @@ flowchart LR
 
 ## Getting started
 
-There is nothing to run yet. The first runnable version, an empty backend and web app checked by CI, is the next piece of work. This section will then hold the commands.
-
 To work on the project you will need:
 
 - Git, and the GitHub CLI (`gh`) 2.94 or later;
 - Docker, with Compose v2;
-- Node.js and pnpm, at versions pinned when the code starts;
+- Node.js at the version in [`.nvmrc`](.nvmrc), through [nvm](https://github.com/nvm-sh/nvm) or any tool that reads that file;
+- pnpm, any version: it switches itself to the one pinned in `package.json`'s `packageManager`;
 - a free LocalStack account, with its auth token in `~/.config/closet/localstack.env`;
 - for Google sign-in, an OAuth client in a Google Cloud project used only for development;
 - Claude Code or Codex, if you work with the AI agents.
 
 The one-time setup, step by step, is in [`docs/runbooks/start-the-build.md`](docs/runbooks/start-the-build.md).
+
+## Commands
+
+Run them from the repository's root.
+
+**Install and run both apps:**
+
+```sh
+nvm install          # installs and switches to the Node version in .nvmrc
+npm install -g pnpm  # once per Node version; skip if pnpm is already there
+pnpm install
+pnpm dev             # the backend and the web app together, until Ctrl+C
+```
+
+`pnpm dev` starts:
+
+- the backend on `http://127.0.0.1:3000`, reachable from this computer only;
+- the web app on port 5173, which sends `/api` to the backend. Open `http://localhost:5173` here, or, on a phone on the same Wi-Fi, the `Network` address Vite prints.
+
+They read these variables from the environment, all optional:
+
+| Variable | Read by | Default |
+| --- | --- | --- |
+| `PORT`, `HOST` | the backend | `3000`, `127.0.0.1` |
+| `API_ORIGIN` | the web app's dev server, where it sends `/api` | `http://127.0.0.1:3000` |
+
+**Check the code:**
+
+| Command | Does |
+| --- | --- |
+| `pnpm test` | runs every workspace's tests |
+| `pnpm typecheck` | typechecks every workspace |
+| `pnpm lint` | lints every workspace; a warning fails it |
+| `pnpm format` | formats the code with Prettier (`pnpm format:check` only checks) |
+
+**After changing the API:** `pnpm generate` writes the OpenAPI spec from the backend's code (`apps/backend/openapi.json`), then the client from the spec (`packages/api-client/src/schema.ts`). Commit both with the change.
 
 ## Finding your way around
 
