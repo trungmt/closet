@@ -59,13 +59,14 @@ The work runs on Matt Pocock's skills over GitHub Issues.
 
 **Each ticket:**
 
-1. `/implement #n` on a short-lived branch, with `tdd` at the seams agreed in [`docs/design/testing.md`](docs/design/testing.md), and `code-review` at the end.
-2. The definition of done, below.
-3. A pull request that closes the issue, its body written with the `pr` skill.
-4. The developer's review: they read the learning note, then the diff, and answer the note's interview questions in their own words. Point out the gaps in their answers. They approve.
-5. Merge.
+1. Before any code, the `ticket-walkthrough` skill's start: the developer's estimate, the knowledge check, and the map, which the developer approves.
+2. `/implement #n` on a short-lived branch, with `tdd` at the seams agreed in [`docs/design/testing.md`](docs/design/testing.md), one layer of the map at a time, each layer ending on its walkthrough round, and `code-review` at the end.
+3. The definition of done, below.
+4. A pull request that closes the issue, its body written with the `pr` skill. Push the branch and open it without asking (the user, 2026-12-23).
+5. The developer's review: they read the learning note, then the diff, and answer the note's interview questions in their own words. Point out the gaps in their answers. They approve.
+6. The developer merges.
 
-- **One at a time:** the local slice runs one ticket at a time, and one tool owns a ticket from start to end.
+- **One at a time:** the local slice runs one ticket at a time, and one tool owns a ticket from start to end. Any other session working meanwhile uses its own `git worktree`, so the ticket's branch stays checked out.
 - **Peer review:** a ticket touching sign-in, isolation, deletion or the upload also goes to the other tool (Claude Code or Codex), with the ticket and the diff and no checklist.
 - **A pull request too large** to review in one sitting splits along a seam where both halves stand alone. Otherwise its learning note gives a reading order.
 - **Reconcile** after every 3–4 merged tickets: propose reordering, merging, closing, splitting or adding tickets. The developer approves, and the worklog records it.
@@ -78,7 +79,7 @@ All of it in the ticket's pull request:
 - The checks are green.
 - Each check that keeps a promise (isolation, RLS, roles, the architecture rules, `forget`, the claim and the 5-request limit, the upload's idempotency, the GPS check) was run red on your machine with its mechanism missing, and that output is in the pull request's body.
 - Every decision taken is recorded: in the module's design document, an ADR, the tech-debt log, or an answered "Open at implementation" entry.
-- An entry in [`docs/worklog.md`](docs/worklog.md). Ask the developer for their focused hours at the end of the ticket, and write them in `.local/hours.md`, which stays on their computer (`docs/worklog.md` says how).
+- An entry in [`docs/worklog.md`](docs/worklog.md). The developer's estimate goes in `.local/hours.md` at the ticket's start, and their focused hours at its end. The file stays on their computer (`docs/worklog.md` says how).
 - A learning note, written with the `learning-note` skill, in `.agents/skills/learning-note/` and linked from `.claude/skills/` (the user, 2026-12-14). It stays on the developer's computer: git ignores `docs/learning-notes/`, so the note is neither in the pull request nor on GitHub (the user, 2026-12-21).
 - The developer's approval.
 
