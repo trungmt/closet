@@ -20,13 +20,14 @@ The developer knows TypeScript, JavaScript, NestJS and React Native. Teach from 
 - Go from cause to effect to fix: what the real problem is, why it happens, and what principle fixes it.
 - Keep to the one to three points that matter most.
 - Say what is a must-have, what is good practice, and what is an optional improvement.
+- Explain a choice as a rule: the default, the condition that moves off it, and what the move costs. A small table (when → choose → cost) shows it best (the user, 2026-12-21).
 
 Write in English.
 
 ## Steps
 
 1. **Pick the form.** A trivial ticket (configuration, a rename, a version bump) takes the short form. Every other ticket takes the full form.
-2. **Write each section** of that form from this ticket's diff, its issue and the decisions it recorded.
+2. **Write each section** of that form from this ticket's diff, its issue, the decisions it recorded, and its walkthrough: the map, the knowledge check's levels and the gaps the rounds showed (`ticket-walkthrough`).
 3. **Save** the note as `docs/learning-notes/<YYYY-MM-DD>-<ticket>.md`. Don't commit it, and don't link it from `docs/worklog.md`: the link would lead nowhere on GitHub.
 
 The note is done when every section of its form describes this ticket's actual changes, and every new term is defined where it first appears. In the full form, at least two alternatives are compared, each with when it would make sense.
@@ -35,16 +36,18 @@ The note is done when every section of its form describes this ticket's actual c
 
 - **Task:** what the ticket asked for, briefly.
 - **What I changed:** a concrete list of the code and file changes. For a pull request too large to review in one sitting, give the reading order.
+- **Skeleton map:** the walkthrough's map, then one table per part: each file, what it does, and whether to read it carefully, skim it, or skip it as generated.
 - **The real problem:** the underlying technical issue, in beginner-friendly language.
 - **Why this solution:** why this approach was chosen.
 - **Production shape:** how production teams usually build this, and where this ticket's version stands against that.
 - **Other possible approaches:** at least two reasonable alternatives.
 - **Why I did not choose those alternatives:** the trade-offs, stated simply and honestly, and when each alternative would make sense.
 - **Key concepts to learn:** the one to three ideas to keep.
-- **Common mistakes:** "A common mistake here is…", or "People often confuse X with Y because…".
+- **Common mistakes:** "A common mistake here is…", or "People often confuse X with Y because…". Include the gaps the rounds showed.
 - **Small example:** a minimal example of the key concept.
 - **How to think about this next time:** the question or principle that leads to this answer on a similar problem.
-- **Interview angle:** two or three questions an interviewer might ask about this ticket, each with a short answer. The developer answers them in their own words at the review.
+- **Interview angle:** two or three questions an interviewer might ask about this ticket, each with a short answer that states the choice as a rule (see The reader). The developer answers them in their own words at the review.
+- **Further reading:** each question the developer asked beyond the ticket, with its two- or three-line answer. Leave the section out when there were none.
 
 ## The short form
 
