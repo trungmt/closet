@@ -1,0 +1,60 @@
+# The pull-request checks (docs/design/testing.md). Every pull request and
+# every push to main gets a run: a workflow filtered out by `paths:` never
+# reports, and a required check that never reports blocks the merge for good.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The token each job receives can read the code and nothing else.
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its older run. On main every commit
+# keeps its own run, so the merge that broke main is the one that shows red.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # Actions are pinned to a full commit SHA: a tag can be moved to other
+      # code, a commit can't. The comment names the release; Dependabot
+      # updates both.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # pnpm at the version in package.json's packageManager.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # Node at the version in .nvmrc, as on the developer's computer.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+
+  # The one check the ruleset on main requires. It waits for every other job
+  # and fails if any of them failed or was cancelled; a skipped job passes.
+  gate:
+    name: CI gate
+    if: always()
+    needs: [checks]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fail when a job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "A job failed or was cancelled: ${{ join(needs.*.result, ', ') }}"
+          exit 1
+      - run: echo "Every job passed or was skipped."
