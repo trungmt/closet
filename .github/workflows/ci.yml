@@ -19,10 +19,15 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  checks:
-    name: Checks
+  # Which checks this change needs: docs, affected or all (.github/scripts/scope.sh).
+  # A push to main runs every check: there, origin/main is the commit itself,
+  # and the filter would find nothing changed.
+  scope:
+    name: Scope
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 5
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
     steps:
       # Actions are pinned to a full commit SHA: a tag can be moved to other
       # code, a commit can't. The comment names the release; Dependabot
@@ -30,6 +35,40 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The whole history, so the pull request's base branch is there to compare with.
+          fetch-depth: 0
+      - name: Decide which checks run
+        id: scope
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            echo "A push to main: every check runs." > changed.txt
+            scope=all
+          else
+            # Three dots: what the pull request changed since it left its base.
+            git diff --name-only "origin/$GITHUB_BASE_REF...HEAD" > changed.txt
+            scope=$(.github/scripts/scope.sh < changed.txt)
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          { echo "Scope: **$scope**"; echo '```'; cat changed.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "Scope: $scope"; cat changed.txt
+
+  checks:
+    name: Checks
+    needs: [scope]
+    if: needs.scope.outputs.scope != 'docs'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # Empty runs the root scripts, over every workspace. "affected" runs
+      # them in the workspaces changed since the base branch and every one
+      # that depends on them (the root package.json's `affected`).
+      PICK: ${{ needs.scope.outputs.scope == 'affected' && 'affected' || '' }}
+      BASE_REF: ${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
       # pnpm at the version in package.json's packageManager.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       # Node at the version in .nvmrc, as on the developer's computer.
@@ -39,16 +78,16 @@ jobs:
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm test
+      - run: pnpm ${PICK:+"$PICK"} typecheck
+      - run: pnpm ${PICK:+"$PICK"} lint
+      - run: pnpm ${PICK:+"$PICK"} test
 
   # The one check the ruleset on main requires. It waits for every other job
   # and fails if any of them failed or was cancelled; a skipped job passes.
   gate:
     name: CI gate
     if: always()
-    needs: [checks]
+    needs: [scope, checks]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

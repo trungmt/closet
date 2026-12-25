@@ -79,6 +79,7 @@ They read these variables from the environment, all optional:
 | `pnpm typecheck` | typechecks every workspace |
 | `pnpm lint` | lints every workspace; a warning fails it |
 | `pnpm format` | formats the code with Prettier (`pnpm format:check` only checks) |
+| `pnpm affected <script>` | runs a workspace script, such as `test`, only in the workspaces changed since `origin/main` and those that depend on them, as CI does on a pull request |
 
 **After changing the API:** `pnpm generate` writes the OpenAPI spec from the backend's code (`apps/backend/openapi.json`), then the client from the spec (`packages/api-client/src/schema.ts`). Commit both with the change.
 
