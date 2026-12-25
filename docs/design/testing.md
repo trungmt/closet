@@ -102,7 +102,8 @@ The stages after the slice, the scheduled contract tests against Bedrock and the
 
 No question needed: Jest or Vitest, the layout of test files, and the Node store behind the upload queue in tests.
 
-- **Vitest in every workspace** (#4), as the NestJS 12 starter ships it, with no SWC plugin. Nest's injection by type needs decorator metadata, which Vite's transform emits: a throwaway test showed it on 2026-12-19, and the first provider injected into a tested module proves it for good.
+- **Vitest runs the tests of every workspace that has tests** (#4, corrected in #5). The backend has used it since #4, as the NestJS 12 starter ships it, with no SWC plugin: Nest's injection by type needs decorator metadata, which Vite's transform emits. A throwaway test showed it on 2026-12-19, and the first provider injected into a tested module proves it for good. The web app adds Vitest with its first logic test, run in Node, by milestone 4's upload queue at the latest. The API client has none: it is generated, and the spec-drift check guards it. Playwright joins in step 2, for the GPS test only.
+- **A workspace without a `test` script passes silently.** pnpm skips it in `pnpm test` and `pnpm affected test`, so the test step proves that the tests that exist pass, not that each workspace has tests. Review, and the slice's `test-proof-debt-audit`, check that a workspace with tests declares the script.
 
 ## Open at implementation
 
