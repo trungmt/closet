@@ -59,7 +59,7 @@ The work runs on Matt Pocock's skills over GitHub Issues.
 
 **Each ticket:**
 
-1. Before any code, the `ticket-walkthrough` skill's start: the developer's estimate, the knowledge check, and the map, which the developer approves.
+1. Before any code, the `ticket-walkthrough` skill's start: the briefing, the developer's estimate, the knowledge check, the ticket's questions, and the map, which the developer approves.
 2. `/implement #n` on a short-lived branch, with `tdd` at the seams agreed in [`docs/design/testing.md`](docs/design/testing.md), one layer of the map at a time, each layer ending on its walkthrough round, and `code-review` at the end.
 3. The definition of done, below.
 4. A pull request that closes the issue, its body written with the `pr` skill. Push the branch and open it without asking (the user, 2026-12-23).
