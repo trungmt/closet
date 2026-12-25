@@ -47,7 +47,7 @@ The note is done when every section of its form describes this ticket's actual c
 - **Small example:** a minimal example of the key concept.
 - **How to think about this next time:** the question or principle that leads to this answer on a similar problem.
 - **Interview angle:** two or three questions an interviewer might ask about this ticket, each with a short answer that states the choice as a rule (see The reader). The developer answers them in their own words at the review.
-- **Further reading:** each question the developer asked beyond the ticket, with its two- or three-line answer. Leave the section out when there were none.
+- **Further reading:** each question the developer asked beyond the ticket, with its two- or three-line answer, and each extension taken in a round (`ticket-walkthrough`). Leave the section out when there were none.
 
 ## The short form
 
