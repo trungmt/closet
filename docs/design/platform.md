@@ -87,6 +87,32 @@ The agent's own, taken in #4 (`AGENTS.md`):
   - **A version needed sooner,** such as a security fix: add `name@version` to `minimumReleaseAgeExclude`, with a comment saying why. Dependabot resolves a security update with the window off, but CI's install still checks the lockfile, so its pull request may need that entry until the version is three days old.
   - **What it doesn't stop:** a backdoor left dormant, a maintainer's sabotage, a compromised build. The lockfile, review and the secret scan are the other layers.
 
+Taken in #5, the agent's own unless marked:
+
+- **CI's shape** (`.github/workflows/ci.yml`):
+  - **It always starts,** with no `paths:` filter: a required check whose workflow never starts leaves the pull request waiting for good. A `scope` job decides which checks run, and a job it skips counts as passed.
+  - **One required check, `CI gate`,** waits for every other job (`if: always()`), so adding or renaming a job never touches the ruleset.
+  - **Triggers:** every pull request, whatever its base, and pushes to `main` only. Eight of eleven mature repositories read (pnpm, Vite, Next.js, React, Node.js, Svelte, the GitHub CLI, Astro) leave `pull_request` unfiltered, so a stacked pull request gets checked too; `push` is limited to `main` because a push to a pull request's branch already runs it once.
+  - **A new push cancels the older run** of the same pull request. Runs on `main` are never cancelled: each commit keeps its own result, so the merge that broke it can be found.
+  - **Least privilege:** `permissions: contents: read`, `persist-credentials: false`, no secrets, no `id-token`. Every action is pinned to a full commit SHA, which the repository also requires.
+  - **Prettier's `format:check`** runs too: it is cheap, and a formatting slip never comes back as noise in a later diff.
+- **Which checks run** (`.github/scripts/scope.sh`, with the user, 2026-12-25). A path counts as documentation only if it matches `*.md` or `docs/*`; a path in `apps/` or `packages/` runs the affected workspaces' checks; anything else, and every push to `main`, runs every check. It is fail-safe: a path nobody listed runs more, never less. Each pattern carries the reason it holds, to be moved when that stops being true. It has no table test: three real runs proved docs-only, affected and every check, and the rule is four patterns long. Revisit when it grows, as n8n's tested classifier did; Prisma's near-identical bash one is untested.
+- **`pnpm affected <script>`** wraps the filter, leaving out the root package. It has no `--if-present`: pnpm 12 already exempts `test`, and the flag would hide a mistyped script name.
+- **Spec drift, in every run that isn't documentation only** (`pnpm check:spec`, with the user, 2026-12-26). It regenerates the spec and the client, then fails on any change `git status --porcelain` shows for the two files, so a deleted or untracked file fails too, where `git diff --exit-code` passes (as Kubernetes' `hack/lib/verify-generated.sh` checks). Both files are committed: the spec for review and the contract's history (ADR 0007), the client so a build needs no generation step; Kubernetes commits its spec and its generated clients too. Generating takes about 3 seconds in CI. Switch to running it only when pnpm's graph marks the client as affected when it takes more than about 30 seconds, or needs a service to generate; that adds a condition that could skip it silently.
+- **The secret scan** (`pnpm check:secrets`, with the user, 2026-12-26):
+  - gitleaks' official Docker image, pinned by tag and digest, run with `--network none` and the repository mounted read-only, over `git log` of the run's range: a pull request's commits since its base, or the commits a push to `main` added. Together the ranges cover the whole history, each commit scanned once, and a secret a later commit deleted is still found.
+  - The script counts the range first: gitleaks reports "no leaks found", exit 0, when git can't read the range.
+  - Over gitleaks-action, which defaults to an older gitleaks, checks no checksum, needs a license key for organizations and pull-request write access for its comments. Over a downloaded binary: the image needs no download, checksum and unpacking code, and runs the same command locally and in CI.
+  - Dependabot can't update the image: its GitHub Actions parser skips `docker://` references, and the script isn't a workflow. The tag and digest are bumped by hand. Revisit in #6, where `compose.yaml` arrives and Dependabot's `docker-compose` ecosystem could carry it.
+  - It is the only secret scanner once the repository is private: GitHub's secret scanning and push protection are free on public repositories only.
+- **Dependency updates** (`.github/dependabot.yml`): npm (through pnpm) and the GitHub Actions, weekly. Each ecosystem gets one pull request with its minor and patch updates and one per major update. Security updates open at once and alone. Every version update waits three days (above).
+- **No cache in CI** (with the user, 2026-12-26). The first runs took 29 to 40 seconds, the install 1 second; restoring a cache costs about as much, and a cache shared across branches is one more thing that can be poisoned. Switch to `actions/setup-node`'s `cache: pnpm` when the install takes more than about a minute or a run more than five.
+- **The repository's settings,** set by the user by hand, with their steps in the [start-the-build runbook](../runbooks/start-the-build.md), step 1 (the user, 2026-12-26):
+  - a ruleset on `main`: changes only through a pull request, `CI gate` required, no force push and no deletion, no approval (a lone developer can't approve their own pull request), no bypass, and no rule that the branch be up to date (the run on `main` after the merge catches what that would);
+  - secret scanning and push protection; Dependabot alerts, malware alerts and security updates, the last ungrouped;
+  - only collaborators open pull requests, and a pull request from any outside contributor waits for approval before its workflows run: two layers, the second for when the first is loosened;
+  - every action pinned to a full commit SHA.
+
 ## Tests
 
 The platform's checks cross modules, so [`testing.md`](testing.md) holds them: typecheck and lint, the architecture test, spec drift, migrations from empty, the role test, the logging rule and the supply chain.
@@ -114,6 +140,7 @@ The platform's checks cross modules, so [`testing.md`](testing.md) holds them: t
 - CI runs the checks of affected workspaces only: `pnpm --filter "...[origin/main]"`, the workspaces changed since `main` and every workspace that depends on them.
 - A change to a file outside every workspace that the build reads (the lockfile, the Compose file, CI's workflows, the root `package.json` and shared configuration) runs every check. Otherwise the filter would find nothing affected and skip them all.
 - A pull request that changes only documentation (`*.md`, `docs/`) runs only the secret scan (the user, 2026-12-17, with CI's minutes in [`testing.md`](testing.md)).
+- **Built in #5:** any file outside every workspace that isn't documentation runs every check, a wider rule than the list above, so no file the build reads can be missed (Choices, which checks run).
 - Turborepo or Nx only if this falls short, for example when CI gets slow enough that cached task results would pay, with an ADR.
 
 ### The pull request template (milestone 1)

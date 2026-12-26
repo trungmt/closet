@@ -19,18 +19,33 @@ A fresh clone comes up with the commands in the repository and these prerequisit
 - a LocalStack personal auth token in `~/.config/closet/localstack.env` (step 3);
 - Node and the package manager, at the versions milestone 1 chooses (DESIGN.md's open entries: Node's version, and the repository's layout).
 
-## 1. The private GitHub repository
+## 1. The GitHub repository
 
 1. Make this folder a git repository, with `main` as the default branch. Everything in it is committed. Its `.gitignore` keeps secrets out: `.env*`, `client_secret*.json` and `.claude/settings.local.json`. The design phase's history (its tickets, research and screenshots) stays outside the repository, in the developer's design folder.
-2. Push it to a new private repository on GitHub.
+2. Push it to a new private repository on GitHub. It was made public on purpose so the mentor can follow the build, and turns private again when that ends (the user, 2026-12-25). No choice rests on it being public; what changes then is listed under its settings below.
 3. Install `gh` and sign in.
 4. Install Matt Pocock's skills plugin for Claude Code and for Codex.
 
 **Check:**
-- `gh repo view --json visibility -q .visibility` prints `PRIVATE`.
+- `gh repo view --json visibility -q .visibility` prints `PRIVATE`, or `PUBLIC` while the mentorship lasts.
 - `git check-ignore .env client_secret.json` prints both names.
 - `gh --version` shows 2.94 or later, and `gh auth status` shows the developer signed in.
 - Both tools list the `setup-matt-pocock-skills` skill.
+
+### Its settings, once CI exists (#5)
+
+Each is set by hand in the repository's **Settings** (the user, 2026-12-26; the reasons are in [`platform.md`](../design/platform.md), Choices):
+
+- **Advanced Security:** Dependabot alerts, then Dependabot malware alerts and Dependabot security updates, with Grouped security updates left off. Secret Protection, then push protection.
+- **General → Features → Pull requests:** kept on, with pull requests created by **Collaborators only**.
+- **Actions → General:** require actions to be pinned to a full-length commit SHA; require approval for fork pull request workflows from all external contributors.
+- **Rules → Rulesets → New branch ruleset:** named `main`, enforcement Active, an empty bypass list, targeting the default branch; restrict deletions, block force pushes, require a pull request with 0 approvals, require the status check `CI gate` (from GitHub Actions) without requiring the branch to be up to date.
+- **When the repository turns private:** secret scanning and push protection switch off unless GitHub Secret Protection is paid for, and gitleaks in CI stays the only secret scan. CI's minutes count against the plan's (`testing.md`, CI's time and minutes).
+
+**Check:**
+- `gh api repos/{owner}/{repo} --jq '.security_and_analysis, .pull_request_creation_policy'` shows secret scanning, push protection and Dependabot security updates `enabled`, and `collaborators_only`.
+- `gh api repos/{owner}/{repo}/actions/permissions --jq .sha_pinning_required` prints `true`, and `gh api repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval --jq .approval_policy` prints `all_external_contributors`.
+- `gh api repos/{owner}/{repo}/rulesets --jq '.[] | .name + ": " + .enforcement'` prints `main: active`, and a pull request shows `CI gate` as required.
 
 ## 2. Google Cloud: the development project and its Web client
 
