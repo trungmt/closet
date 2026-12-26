@@ -80,6 +80,7 @@ They read these variables from the environment, all optional:
 | `pnpm lint` | lints every workspace; a warning fails it |
 | `pnpm format` | formats the code with Prettier (`pnpm format:check` only checks) |
 | `pnpm check:spec` | runs `pnpm generate`, then fails if the OpenAPI spec or the client differs from the commit |
+| `pnpm check:secrets` | scans this branch's commits not yet on `origin/main` for secrets with gitleaks, in Docker; a finding shows with the secret redacted |
 | `pnpm affected <script>` | runs a workspace script, such as `test`, only in the workspaces changed since `origin/main` and those that depend on them, as CI does on a pull request |
 
 **After changing the API:** `pnpm generate` writes the OpenAPI spec from the backend's code (`apps/backend/openapi.json`), then the client from the spec (`packages/api-client/src/schema.ts`). Commit both with the change.

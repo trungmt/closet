@@ -85,12 +85,31 @@ jobs:
       - run: pnpm ${PICK:+"$PICK"} lint
       - run: pnpm ${PICK:+"$PICK"} test
 
+  # gitleaks over the commits this run brings, in every run, a docs-only pull
+  # request included (scripts/check-secrets.sh). It needs no Node: the script
+  # runs gitleaks' image.
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      # A pull request: each of its commits, a secret a later commit deleted
+      # included. A push to main: the commits it added.
+      SCAN_RANGE: ${{ github.event_name == 'pull_request' && format('origin/{0}..HEAD', github.base_ref) || format('{0}..{1}', github.event.before, github.sha) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The whole history, so every commit in the range is there.
+          fetch-depth: 0
+      - run: scripts/check-secrets.sh
+
   # The one check the ruleset on main requires. It waits for every other job
   # and fails if any of them failed or was cancelled; a skipped job passes.
   gate:
     name: CI gate
     if: always()
-    needs: [scope, checks]
+    needs: [scope, checks, secrets]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
