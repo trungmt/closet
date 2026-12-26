@@ -5,9 +5,12 @@
   "scripts": {
     "dev": "pnpm --parallel --filter @closet/backend --filter @closet/web dev",
     "generate": "pnpm --filter @closet/backend openapi && pnpm --filter @closet/api-client generate",
+    "check:spec": "pnpm generate && scripts/check-generated.sh apps/backend/openapi.json packages/api-client/src/schema.ts",
+    "check:secrets": "scripts/check-secrets.sh",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
+    "affected": "pnpm --filter \"...[origin/${BASE_REF:-main}]\" --filter \"!closet\" run",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

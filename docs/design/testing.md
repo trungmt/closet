@@ -68,14 +68,14 @@ The local slice's pull-request checks that belong to no one module. The rest are
 | --- | --- | --- | --- | --- |
 | Typecheck and lint, backend and app | the code builds | — | behaviour | — |
 | Architecture test | no import into another module's internals, no cycle; Better Auth only in Identity and the app's sign-in module; the Bedrock client only in Item reading; no module reads another's configuration keys; only the helper sets `app.account_id`; only the sweep uses `closet_sweep`; no `console`, and no logger but the one | each rule | SQL across schemas (the role test); deliberate misuse inside one process | ADRs 0005, 0009, 0012 |
-| Spec drift | the committed OpenAPI spec matches the code, and the app's generated client matches the spec | the generation step | compatibility with older bundles: oasdiff starts with the first `app-rev` tag, in step 2 | ADR 0007 |
+| Spec drift | the committed OpenAPI spec matches the code, and the app's generated client matches the spec; a hand-edited or deleted generated file fails too | the generation step | compatibility with older bundles: oasdiff starts with the first `app-rev` tag, in step 2 | ADR 0007 |
 | Migrations from empty, with the init script | the one migrate command builds every schema; module roles own no table and have no `BYPASSRLS` | the init script's grants | Neon's own roles (step 2) | ADRs 0009, 0012, 0021 |
 | Role test | each module role gets `permission denied` on every other schema | per-schema grants | misuse inside one process | ADR 0009 |
 | RLS catalog test and per-role RLS tests | every per-account table has RLS enabled and forced, with its policy; A's context can't read or write B's rows; with no context nothing is visible | the policy, `FORCE` | a context set deliberately from the request (the architecture test and review) | ADR 0012 |
 | The isolation suite, through every endpoint | HANDOFF §11.5's cases of A against B; the listing test fails when an endpoint has no case | the account filter and RLS | the job handlers (RLS and the jobs check cover them) | HANDOFF §11.5, ADR 0012 |
 | The flow test | the whole journey, across every boundary it crosses; every photo arrives exactly once after the queue is interrupted | the wiring between modules, the queue's idempotency | the phone itself (the manual journey) | ADR 0007, amended |
 | The logging rule | the one logger accepts only ids, counts, durations and error kinds; nothing else logs (the architecture test) | the logger's closed set of fields | what a developer puts into an id field (review) | the local slice |
-| The supply chain | Dependabot's updates, grouped weekly; gitleaks finds no secret in the change | the scan | — | ADR 0005 |
+| The supply chain | gitleaks finds no secret in any commit the run brings, one a later commit deleted included; every install checks the lockfile against the three-day release age; Dependabot opens grouped weekly updates | the scan; `minimumReleaseAge` | a secret in a format no rule knows; that a pushed secret is safe: the scan reports it after the push, so it is rotated (push protection stops the formats GitHub knows before); a malicious version older than the window | ADR 0005 |
 
 ## Proving the proofs
 
@@ -102,7 +102,8 @@ The stages after the slice, the scheduled contract tests against Bedrock and the
 
 No question needed: Jest or Vitest, the layout of test files, and the Node store behind the upload queue in tests.
 
-- **Vitest in every workspace** (#4), as the NestJS 12 starter ships it, with no SWC plugin. Nest's injection by type needs decorator metadata, which Vite's transform emits: a throwaway test showed it on 2026-12-19, and the first provider injected into a tested module proves it for good.
+- **Vitest runs the tests of every workspace that has tests** (#4, corrected in #5). The backend has used it since #4, as the NestJS 12 starter ships it, with no SWC plugin: Nest's injection by type needs decorator metadata, which Vite's transform emits. A throwaway test showed it on 2026-12-19, and the first provider injected into a tested module proves it for good. The web app adds Vitest with its first logic test, run in Node, by milestone 4's upload queue at the latest. The API client has none: it is generated, and the spec-drift check guards it. Playwright joins in step 2, for the GPS test only.
+- **A workspace without a `test` script passes silently.** pnpm skips it in `pnpm test` and `pnpm affected test`, so the test step proves that the tests that exist pass, not that each workspace has tests. Review, and the slice's `test-proof-debt-audit`, check that a workspace with tests declares the script.
 
 ## Open at implementation
 
@@ -128,6 +129,12 @@ The design phase's recommendation and its assumptions:
 - Recommended: aim for pull-request checks under 10 minutes, and measure the first runs.
 - Assumptions behind the estimate: about 8 minutes a run and 5 runs a ticket, so about 40 minutes a ticket; 20–40 tickets a month, so 800–1,600 minutes. GitHub Free includes US$12 of compute a month for private repositories, about 2,000 minutes on the Linux 2-core runner at US$0.006 a minute. With no payment method, workflows are blocked once it is used up, not billed ([GitHub's billing docs](https://docs.github.com/en/billing/concepts/product-billing/github-actions)). Dependabot's own jobs are free, but the checks on its pull requests count. If the minutes run short, cache the pnpm store and the Docker images before paying.
 - Left because it is measured, not decided.
+
+**Measured in #5,** the first five runs of its pull request: 29 to 40 seconds each, against the 10-minute aim. The install took 1 second, so nothing is cached (the user, 2026-12-26; `platform.md`, Choices).
+
+- **Billed minutes, not run time.** GitHub bills each job's minutes rounded up to a whole minute. A run of four jobs (`Scope`, `Checks`, `Secret scan`, `CI gate`) bills 4 minutes, however short; a documentation-only run, where `Checks` is skipped, bills 3.
+- **Against the estimate:** about 4 billed minutes a run and 5 runs a ticket make about 20 a ticket, so 400–800 a month at 20–40 tickets, within the 2,000 minutes a private repository gets. The estimate assumed 8 minutes a run.
+- **Revisit** when milestone 3 brings Compose and LocalStack into the checks: the image pull and `docker compose up --wait` will dominate the run.
 
 ### Time in tests (milestone 1)
 

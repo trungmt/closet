@@ -1,0 +1,121 @@
+# The pull-request checks (docs/design/testing.md). Every pull request and
+# every push to main gets a run: a workflow filtered out by `paths:` never
+# reports, and a required check that never reports blocks the merge for good.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The token each job receives can read the code and nothing else.
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its older run. On main every commit
+# keeps its own run, so the merge that broke main is the one that shows red.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Which checks this change needs: docs, affected or all (.github/scripts/scope.sh).
+  # A push to main runs every check: there, origin/main is the commit itself,
+  # and the filter would find nothing changed.
+  scope:
+    name: Scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      # Actions are pinned to a full commit SHA: a tag can be moved to other
+      # code, a commit can't. The comment names the release; Dependabot
+      # updates both.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The whole history, so the pull request's base branch is there to compare with.
+          fetch-depth: 0
+      - name: Decide which checks run
+        id: scope
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            echo "A push to main: every check runs." > changed.txt
+            scope=all
+          else
+            # Three dots: what the pull request changed since it left its base.
+            git diff --name-only "origin/$GITHUB_BASE_REF...HEAD" > changed.txt
+            scope=$(.github/scripts/scope.sh < changed.txt)
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          { echo "Scope: **$scope**"; echo '```'; cat changed.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "Scope: $scope"; cat changed.txt
+
+  checks:
+    name: Checks
+    needs: [scope]
+    if: needs.scope.outputs.scope != 'docs'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # Empty runs the root scripts, over every workspace. "affected" runs
+      # them in the workspaces changed since the base branch and every one
+      # that depends on them (the root package.json's `affected`).
+      PICK: ${{ needs.scope.outputs.scope == 'affected' && 'affected' || '' }}
+      BASE_REF: ${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # pnpm at the version in package.json's packageManager.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # Node at the version in .nvmrc, as on the developer's computer.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm ${PICK:+"$PICK"} typecheck
+      # Spec drift, in every run like format:check: generating takes seconds,
+      # and a run that skips it can't let a drifted spec through.
+      - run: pnpm check:spec
+      - run: pnpm ${PICK:+"$PICK"} lint
+      - run: pnpm ${PICK:+"$PICK"} test
+
+  # gitleaks over the commits this run brings, in every run, a docs-only pull
+  # request included (scripts/check-secrets.sh). It needs no Node: the script
+  # runs gitleaks' image.
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      # A pull request: each of its commits, a secret a later commit deleted
+      # included. A push to main: the commits it added.
+      SCAN_RANGE: ${{ github.event_name == 'pull_request' && format('origin/{0}..HEAD', github.base_ref) || format('{0}..{1}', github.event.before, github.sha) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The whole history, so every commit in the range is there.
+          fetch-depth: 0
+      - run: scripts/check-secrets.sh
+
+  # The one check the ruleset on main requires. It waits for every other job
+  # and fails if any of them failed or was cancelled; a skipped job passes.
+  gate:
+    name: CI gate
+    if: always()
+    needs: [scope, checks, secrets]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fail when a job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "A job failed or was cancelled: ${{ join(needs.*.result, ', ') }}"
+          exit 1
+      - run: echo "Every job passed or was skipped."

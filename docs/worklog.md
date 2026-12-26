@@ -40,3 +40,25 @@ Entries are appended at the bottom, one section per ticket (the user, 2026-12-14
   - pnpm 12's default one-day wait isn't strict: it quietly excluded a version released hours earlier, which the review caught. Setting the wait explicitly made it strict.
   - The toolchain had moved past the design phase: NestJS 12, Vite 8, React Router 8, pnpm 12. TypeScript 7 can't be used yet. Both official starters now ship oxlint.
   - The backend's `PORT` and `HOST` keep their defaults in `main.ts` until `shared`'s configuration arrives.
+
+## 2026-12-26 · #5 Every pull request runs the checks in CI
+
+- **Pull request:** #11. **Milestone:** 1.
+- **Decisions:**
+  - CI's shape: always started, a `scope` job, one required check `CI gate`, every pull request and pushes to `main`, older pull-request runs cancelled, least privilege, `format:check` ([`platform.md`](design/platform.md), Choices).
+  - Which checks run: a fail-safe rule with a reason per pattern and no table test; `pnpm affected` without `--if-present` (`platform.md`, Choices, with the user, 2026-12-25).
+  - Spec drift in every run that isn't documentation only, both generated files committed, checked with `git status --porcelain`; it moves behind pnpm's graph past about 30 seconds (`platform.md`, Choices, with the user).
+  - The secret scan: gitleaks' Docker image pinned by digest, over each commit of the run's range, the range counted first; bumped by hand until Dependabot can read it (`platform.md`, Choices, with the user).
+  - Dependabot weekly, minor and patch grouped, majors and security updates alone, a three-day cooldown; pnpm's release age raised from one day to three ([`platform.md`](design/platform.md), Choices, with the user, 2026-12-26).
+  - No cache in CI (`platform.md`, Choices; [`testing.md`](design/testing.md), CI's time and minutes, with the user, 2026-12-26).
+  - The repository's settings and ruleset, set by the user, with their steps and checks in the [start-the-build runbook](runbooks/start-the-build.md), step 1; the repository is public on purpose for the mentorship.
+  - Which workspaces have tests, and what the test step proves, corrected (`testing.md`, the agent's own choices).
+- **Open entries answered:** none; milestone 1's were answered at its start. The first runs were measured against the answered entry on CI's time (`testing.md`).
+- **Reopens raised:** none.
+- **Surprises:**
+  - gitleaks reports "no leaks found", exit 0, when git can't read the range it was given; the script counts the range first.
+  - `git diff --exit-code` passes when a generated file is deleted; `git status --porcelain` catches it.
+  - Dependabot skips `docker://` images, so the gitleaks image can't be updated by it yet.
+  - Every pnpm install, CI's frozen one included, re-checks the lockfile against the release age, so a security fix younger than three days needs an exclude entry.
+  - Dependabot's default cooldown became three days in July 2026, and it reads pnpm's `minimumReleaseAge` as a floor.
+  - `testing.md` had claimed Vitest in every workspace; only the backend has tests yet.
