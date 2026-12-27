@@ -25,7 +25,7 @@ The code is the truth of what is built. The design phase's history (its tickets 
 - A module's design document lives as long as the module. An answered entry is replaced in place (date, "with the user"), or by a link to a new ADR when the answer is a one-way door.
 - A module's own `AGENTS.md`, with a `CLAUDE.md` importing it, is created only once the module's folder exists, and only for rules no automated check can enforce. It holds those rules and one line pointing to the module's design document, and this file points to it, because Codex's discovery stops at the working directory.
 
-Product terms mean exactly what [`GLOSSARY.md`](GLOSSARY.md) says, and engineering terms what HANDOFF §10 says. Repository documents are in English. Talk with the user in Vietnamese, keeping glossary terms in English.
+Product terms mean exactly what [`GLOSSARY.md`](GLOSSARY.md) says, and engineering terms what HANDOFF §10 says. Repository documents, and everything posted on GitHub (pull requests, reviews, comments, issues), are in English. Talk with the user in Vietnamese, keeping glossary terms in English.
 
 ## What you decide, ask, or reopen
 
@@ -60,7 +60,7 @@ The work runs on Matt Pocock's skills over GitHub Issues.
 **Each ticket:**
 
 1. Before any code, the `ticket-walkthrough` skill's start: the briefing, the developer's estimate, the knowledge check, the ticket's questions, and the map, which the developer approves.
-2. `/implement #n` on a short-lived branch, with `tdd` at the seams agreed in [`docs/design/testing.md`](docs/design/testing.md), one layer of the map at a time, each layer ending on its walkthrough round, and `code-review` at the end.
+2. `/implement #n` on a short-lived branch, with `tdd` at the seams agreed in [`docs/design/testing.md`](docs/design/testing.md), one layer of the map at a time, each layer ending on its walkthrough round, and `code-review` at the end, on the pushed branch's pull request, open as a draft. Its two reviewers post their findings there themselves, as GitHub reviews with comments on the lines; the agent that built the ticket gives them the evidence it has checked, then relays the reviews' links (the user, 2026-12-26).
 3. The definition of done, below.
 4. A pull request that closes the issue, its body written with the `pr` skill. Push the branch and open it without asking (the user, 2026-12-23).
 5. The developer's review: they read the learning note, then the diff, and answer the note's interview questions in their own words. Point out the gaps in their answers. They approve.

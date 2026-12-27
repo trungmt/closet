@@ -9,7 +9,7 @@ The rules every check keeps, the seams `tdd` works at, and the checks that cross
 - No network beyond the Compose services. Google and Bedrock are faked.
 - No automatic retry of a failed test. A flaky test is a bug: it is fixed, or quarantined under the patch rule with a tech-debt entry.
 - No coverage gate. A percentage rewards tests that run code without asserting anything, and the "Red without" column takes its place.
-- Only affected workspaces run (`platform.md`'s open entry on the repository's layout).
+- Only affected workspaces run their typecheck, lint and tests (`platform.md`'s open entry on the repository's layout). Prettier, spec drift and the web app's build run in every run that isn't documentation only, and the secret scan in every run: each takes seconds, and a rule for skipping one could let through what it checks (`platform.md`, Choices).
 
 ## 1. Each module's test surface
 
@@ -66,7 +66,7 @@ The local slice's pull-request checks that belong to no one module. The rest are
 
 | Check | What it proves | Red without | What it doesn't prove | From |
 | --- | --- | --- | --- | --- |
-| Typecheck and lint, backend and app | the code builds | — | behaviour | — |
+| Typecheck, lint and build, backend and app | the code builds: the backend with `nest build` (inside spec drift), the web app with Vite | the web app's build step: an import only Vite resolves passes the typecheck | behaviour | — |
 | Architecture test | no import into another module's internals, no cycle; Better Auth only in Identity and the app's sign-in module; the Bedrock client only in Item reading; no module reads another's configuration keys; only the helper sets `app.account_id`; only the sweep uses `closet_sweep`; no `console`, and no logger but the one | each rule | SQL across schemas (the role test); deliberate misuse inside one process | ADRs 0005, 0009, 0012 |
 | Spec drift | the committed OpenAPI spec matches the code, and the app's generated client matches the spec; a hand-edited or deleted generated file fails too | the generation step | compatibility with older bundles: oasdiff starts with the first `app-rev` tag, in step 2 | ADR 0007 |
 | Migrations from empty, with the init script | the one migrate command builds every schema; module roles own no table and have no `BYPASSRLS` | the init script's grants | Neon's own roles (step 2) | ADRs 0009, 0012, 0021 |

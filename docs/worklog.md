@@ -53,6 +53,9 @@ Entries are appended at the bottom, one section per ticket (the user, 2026-12-14
   - No cache in CI (`platform.md`, Choices; [`testing.md`](design/testing.md), CI's time and minutes, with the user, 2026-12-26).
   - The repository's settings and ruleset, set by the user, with their steps and checks in the [start-the-build runbook](runbooks/start-the-build.md), step 1; the repository is public on purpose for the mentorship.
   - Which workspaces have tests, and what the test step proves, corrected (`testing.md`, the agent's own choices).
+  - From the code review on #11, three ways a run passed without checking, closed: a renamed file counts under both its paths; `apps/` and `packages/` hold only workspace folders, a file directly in them stops the run, and `pnpm affected` fails when it selects nothing; CI builds the web app (`platform.md`, Choices; `testing.md`, the rules and the checks; with the user, 2026-12-27).
+  - A pre-commit hook for the secret scan: later (`platform.md`, Choices, with the user, 2026-12-26).
+  - The code review's two reviewers post their findings on the pull request themselves, and everything on GitHub is in English ([`AGENTS.md`](../AGENTS.md), with the user, 2026-12-26).
 - **Open entries answered:** none; milestone 1's were answered at its start. The first runs were measured against the answered entry on CI's time (`testing.md`).
 - **Reopens raised:** none.
 - **Surprises:**
@@ -62,3 +65,6 @@ Entries are appended at the bottom, one section per ticket (the user, 2026-12-14
   - Every pnpm install, CI's frozen one included, re-checks the lockfile against the release age, so a security fix younger than three days needs an exclude entry.
   - Dependabot's default cooldown became three days in July 2026, and it reads pnpm's `minimumReleaseAge` as a floor.
   - `testing.md` had claimed Vitest in every workspace; only the backend has tests yet.
+  - `git diff --name-only` detects renames by default and lists only the new path, so a code file renamed to a note looked like documentation only.
+  - A pnpm filter that selects no workspace exits 0 unless given `--fail-if-no-match`.
+  - The typecheck passes an import only Vite resolves; only the build catches it.
