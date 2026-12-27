@@ -1,11 +1,15 @@
 packages:
   - apps/*
   - packages/*
-# A version must be a day old before it is installed. Set explicitly, the wait
-# is strict: a younger version fails the install instead of being added to an
-# exclude list without a word (pnpm's built-in default is the same day, but
-# not strict).
-minimumReleaseAge: 1440
+# A version must be three days old before it is installed, as Dependabot's
+# cooldown (.github/dependabot.yml): past the window in which most malicious
+# releases are caught and pulled. Set explicitly, the wait is strict: a younger
+# version fails the install instead of being added to an exclude list without a
+# word (pnpm's built-in default is one day, and not strict). Every install also
+# checks the lockfile's entries against it, in CI too. A version needed sooner,
+# such as a security fix, goes in minimumReleaseAgeExclude as name@version,
+# with a comment saying why (docs/design/platform.md).
+minimumReleaseAge: 4320
 allowBuilds:
   # Usage telemetry pulled in by swagger-ui-dist, through @nestjs/swagger.
   '@scarf/scarf': false

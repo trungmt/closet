@@ -1,0 +1,36 @@
+# Dependency updates (docs/design/testing.md, the supply chain). Each ecosystem
+# gets one weekly pull request with its minor and patch updates together, and
+# one pull request per major update, which may break and is reviewed alone.
+# Security updates aren't grouped and open as soon as an advisory is out.
+#
+# Not covered: the gitleaks image in scripts/check-secrets.sh, which
+# Dependabot can't read and is bumped by hand.
+version: 2
+updates:
+  # pnpm: Dependabot reads pnpm-workspace.yaml and pnpm-lock.yaml from the root,
+  # and updates every workspace.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # A version waits three days after its release: past the window in which
+    # most malicious releases are caught and pulled, and past npm's 72-hour
+    # unpublish window. pnpm's minimumReleaseAge is the same, and Dependabot
+    # takes it as a floor. Security updates don't wait.
+    cooldown:
+      default-days: 3
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  # The actions in .github/workflows, pinned by commit SHA: Dependabot moves the
+  # SHA and its version comment together.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
