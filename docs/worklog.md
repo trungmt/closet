@@ -70,3 +70,4 @@ Entries are appended at the bottom, one section per ticket (the user, 2026-12-14
   - A pnpm filter that selects no workspace exits 0 unless given `--fail-if-no-match`.
   - The typecheck passes an import only Vite resolves; only the build catches it.
   - A generator that writes its file elsewhere leaves the committed one untouched, and a drift check that only compares the committed file with itself passes.
+- **After the merge (2026-12-27):** Dependabot read both ecosystems with no error. npm opened one `minor-and-patch` pull request with 10 updates (#14), and one pull request per major update (#15, #16). The actions were already at their latest versions, so none opened for them. #15, TypeScript 7, is red in CI: the Nest CLI needs TypeScript 6's compiler API.
