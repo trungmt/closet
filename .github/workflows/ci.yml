@@ -62,12 +62,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      # Empty runs the root scripts, over every workspace. "affected" runs
-      # them in the workspaces changed since the base branch and every one
-      # that depends on them (the root package.json's `affected`), and fails
-      # when it selects none (`--fail-if-no-match`), so a run never passes
-      # having checked nothing.
-      PICK: ${{ needs.scope.outputs.scope == 'affected' && 'affected' || '' }}
+      # Put between `pnpm` and each script's name. Empty runs the root
+      # scripts, over every workspace. "affected" runs them in the workspaces
+      # changed since the base branch and every one that depends on them (the
+      # root package.json's `affected`), and fails when it selects none
+      # (`--fail-if-no-match`), so a run never passes having checked nothing.
+      PNPM_PREFIX: ${{ needs.scope.outputs.scope == 'affected' && 'affected' || '' }}
       BASE_REF: ${{ github.base_ref }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -83,12 +83,12 @@ jobs:
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
-      - run: pnpm ${PICK:+"$PICK"} typecheck
+      - run: pnpm ${PNPM_PREFIX:+"$PNPM_PREFIX"} typecheck
       # Spec drift, in every run like format:check: generating takes seconds,
       # and a run that skips it can't let a drifted spec through.
       - run: pnpm check:spec
-      - run: pnpm ${PICK:+"$PICK"} lint
-      - run: pnpm ${PICK:+"$PICK"} test
+      - run: pnpm ${PNPM_PREFIX:+"$PNPM_PREFIX"} lint
+      - run: pnpm ${PNPM_PREFIX:+"$PNPM_PREFIX"} test
       # The web app's bundle, last: the checks on the source above fail
       # sooner and say more. In every run like check:spec. The typecheck
       # doesn't run Vite, so an import or a setting only Vite reads can break
