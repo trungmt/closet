@@ -113,11 +113,12 @@ Taken in #5, the agent's own unless marked:
   - A pre-commit hook running the same scan on the developer's computer: later (the user, 2026-12-26). It would stop a secret before the push, where CI finds it only after, when the secret must already be rotated.
 - **Dependency updates** (`.github/dependabot.yml`): npm (through pnpm) and the GitHub Actions, weekly. Each ecosystem gets one pull request with its minor and patch updates, and one per major update, which may break and is reviewed alone. Security updates open at once and alone. Every version update waits three days (above).
 - **No cache in CI** (with the user, 2026-12-26). The first runs took 29 to 40 seconds, the install 1 second; restoring a cache costs about as much, and a cache shared across branches is one more thing that can be poisoned. Switch to `actions/setup-node`'s `cache: pnpm` when the install takes more than about a minute or a run more than five.
-- **The repository's settings,** set by the user by hand, with their steps in the [start-the-build runbook](../runbooks/start-the-build.md), step 1 (the user, 2026-12-26):
+- **The repository's settings,** set by the user by hand in the repository's Settings on 2026-12-26, and checked with `gh api` the same day (#11's body). This list is their one record. The [start-the-build runbook](../runbooks/start-the-build.md) covers only the setup before milestone 1, and a runbook comes with the operation that needs one, such as rebuilding the repository or turning it private (with the user, 2026-12-27).
   - a ruleset on `main`: changes only through a pull request, `CI gate` required, no force push and no deletion, no approval (a lone developer can't approve their own pull request), no bypass, and no rule that the branch be up to date (the run on `main` after the merge catches what that would);
   - secret scanning and push protection; Dependabot alerts, malware alerts and security updates, the last ungrouped;
   - only collaborators open pull requests, and a pull request from any outside contributor waits for approval before its workflows run: two layers, the second for when the first is loosened;
-  - every action pinned to a full commit SHA.
+  - every action pinned to a full commit SHA;
+  - the repository is public so the mentor can follow the build, and turns private when that ends (the user, 2026-12-25). No choice here rests on it being public. Turning private switches off secret scanning and push protection unless GitHub Secret Protection is paid for, which leaves gitleaks in CI the only secret scan, and CI's minutes start counting against the plan's ([`testing.md`](testing.md), CI's time and minutes).
 
 ## Tests
 
