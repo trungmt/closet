@@ -11,6 +11,9 @@
 #             configuration): every check runs, since the filter would find
 #             no workspace affected.
 #
+# It fails on a file directly in apps/ or packages/, which hold only workspace
+# folders.
+#
 # The rules: docs/design/platform.md, "The repository's layout, and affected
 # workspaces". Try it: printf 'docs/a.md\napps/web/x.ts\n' | .github/scripts/scope.sh
 set -euo pipefail
@@ -26,8 +29,17 @@ while IFS= read -r path || [ -n "$path" ]; do
     # apps/ or packages/ ships nowhere. Move a pattern out of this line when
     # one of those stops being true.
     *.md | docs/*) ;;
-    # Inside a workspace: pnpm's filter finds that workspace and its dependents.
-    apps/* | packages/*) scope=affected ;;
+    # Inside a workspace folder: pnpm's filter finds that workspace and its
+    # dependents. A folder here with no package.json is no workspace: the
+    # filter selects nothing, and `pnpm affected` fails rather than pass.
+    apps/*/* | packages/*/*) scope=affected ;;
+    # apps/ and packages/ hold only workspace folders (the user, 2026-12-27).
+    # A file directly in them belongs to no workspace, and nothing here knows
+    # what reads it: the run stops until the file moves.
+    apps/* | packages/*)
+      echo "$path: apps/ and packages/ hold only workspace folders. Move it into a workspace, or to the root." >&2
+      exit 1
+      ;;
     # Anything else (the lockfile, the workflows, the root configuration)
     # belongs to no workspace, and the filter would select none: every check.
     *)

@@ -45,7 +45,10 @@ jobs:
             scope=all
           else
             # Three dots: what the pull request changed since it left its base.
-            git diff --name-only "origin/$GITHUB_BASE_REF...HEAD" > changed.txt
+            # --no-renames lists a renamed file under its old path too: with
+            # rename detection on, a code file renamed to a .md file shows only
+            # its new path, and the run would count as documentation only.
+            git diff --name-only --no-renames "origin/$GITHUB_BASE_REF...HEAD" > changed.txt
             scope=$(.github/scripts/scope.sh < changed.txt)
           fi
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
@@ -61,7 +64,9 @@ jobs:
     env:
       # Empty runs the root scripts, over every workspace. "affected" runs
       # them in the workspaces changed since the base branch and every one
-      # that depends on them (the root package.json's `affected`).
+      # that depends on them (the root package.json's `affected`), and fails
+      # when it selects none (`--fail-if-no-match`), so a run never passes
+      # having checked nothing.
       PICK: ${{ needs.scope.outputs.scope == 'affected' && 'affected' || '' }}
       BASE_REF: ${{ github.base_ref }}
     steps:
@@ -82,6 +87,12 @@ jobs:
       # Spec drift, in every run like format:check: generating takes seconds,
       # and a run that skips it can't let a drifted spec through.
       - run: pnpm check:spec
+      # The web app's bundle, in every run like check:spec. The typecheck
+      # doesn't run Vite, so an import or a setting only Vite reads can break
+      # the build and still pass it. The backend is built by check:spec, and
+      # api-client has no build. Every workspace change reaches the web app
+      # through its dependencies anyway, and the build takes about 2 seconds.
+      - run: pnpm --filter @closet/web build
       - run: pnpm ${PICK:+"$PICK"} lint
       - run: pnpm ${PICK:+"$PICK"} test
 
