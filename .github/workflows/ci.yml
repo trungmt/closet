@@ -87,14 +87,15 @@ jobs:
       # Spec drift, in every run like format:check: generating takes seconds,
       # and a run that skips it can't let a drifted spec through.
       - run: pnpm check:spec
-      # The web app's bundle, in every run like check:spec. The typecheck
+      - run: pnpm ${PICK:+"$PICK"} lint
+      - run: pnpm ${PICK:+"$PICK"} test
+      # The web app's bundle, last: the checks on the source above fail
+      # sooner and say more. In every run like check:spec. The typecheck
       # doesn't run Vite, so an import or a setting only Vite reads can break
       # the build and still pass it. The backend is built by check:spec, and
       # api-client has no build. Every workspace change reaches the web app
       # through its dependencies anyway, and the build takes about 2 seconds.
-      - run: pnpm --filter @closet/web build
-      - run: pnpm ${PICK:+"$PICK"} lint
-      - run: pnpm ${PICK:+"$PICK"} test
+      - run: pnpm build:web
 
   # gitleaks over the commits this run brings, in every run, a docs-only pull
   # request included (scripts/check-secrets.sh). It needs no Node: the script

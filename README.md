@@ -78,6 +78,7 @@ They read these variables from the environment, all optional:
 | `pnpm test` | runs every workspace's tests |
 | `pnpm typecheck` | typechecks every workspace |
 | `pnpm lint` | lints every workspace; a warning fails it |
+| `pnpm build:web` | builds the web app with Vite, which resolves imports and settings the typecheck doesn't read |
 | `pnpm format` | formats the code with Prettier (`pnpm format:check` only checks) |
 | `pnpm check:spec` | runs `pnpm generate`, then fails if the OpenAPI spec or the client differs from the commit |
 | `pnpm check:secrets` | scans this branch's commits not yet on `origin/main` for secrets with gitleaks, in Docker; a finding shows with the secret redacted |
